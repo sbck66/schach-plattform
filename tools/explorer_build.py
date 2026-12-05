@@ -59,6 +59,8 @@ def work(lines):
             for san in sans.split()[:MAX_PLIES]:
                 k = pos_key(board)
                 mv = board.parse_san(san.rstrip("?!"))
+                if not mv:
+                    break  # Nullzug ("--") in manchen PGN-Quellen: Partie hier beenden
                 out[k & (BUCKETS - 1)] += REC.pack(k, mv.uci().ljust(5).encode(), r, e)
                 board.push(mv)
         except (ValueError, KeyError):
