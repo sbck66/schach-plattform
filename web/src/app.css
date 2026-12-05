@@ -142,7 +142,7 @@ footer {
   font-size: 0.85rem;
 }
 footer a {
-  color: inherit;
+  color: var(--leise);
 }
 header .zahnrad {
   margin-left: auto;
