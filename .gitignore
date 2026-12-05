@@ -1,0 +1,11 @@
+/dist/
+/src/schach/_intern/config.php
+/src/schach/_intern/maintenance.flag
+/src/schach/_intern/update.lock
+/src/schach/_intern/staging/
+/src/schach/_intern/updates/*
+!/src/schach/_intern/updates/.gitkeep
+/src/schach/_intern/backups/*
+!/src/schach/_intern/backups/.gitkeep
+__pycache__/
+/tests/.run/
