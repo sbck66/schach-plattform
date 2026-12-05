@@ -33,6 +33,15 @@ docs/ANLEITUNG.md      Installation und Updates für den Betreiber
 4. Tag setzen: `git tag v<version>`.
 5. `dist/schach-update-<version>.zip` und die SHA-256-Prüfsumme an den Betreiber geben.
 
+## Datenpaket Eröffnungsdatenbank erstellen
+
+1. Partien holen (auf einem Rechner mit freiem Internet): `python3 tools/hole_daten.py online` und
+   `… meister` (`tools/hole_daten.py`). Ergebnis: `online.tsv.gz`, `meister.tsv.gz`.
+2. `python3 tools/explorer_build.py --meister meister.tsv.gz --online online.tsv.gz --version JJJJ.MM`
+   (braucht python-chess) → `dist/schach-eroeffnungen-JJJJ.MM.zip` + `.sha256`.
+3. Eröffnungsnamen aktualisieren: `a.tsv` … `e.tsv` aus github.com/lichess-org/chess-openings laden,
+   `python3 tools/eco_build.py a.tsv b.tsv c.tsv d.tsv e.tsv` (deutsche Namen über `tools/eco_de.py`).
+
 ## Tests
 
 ```

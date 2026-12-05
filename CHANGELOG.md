@@ -1,5 +1,19 @@
 # Änderungen
 
+## 0.4.0
+
+- Neue Ansicht „Eröffnungen“ (Eröffnungsdatenbank): zeigt für jede Stellung alle gespielten Züge mit Anzahl
+  der Partien und Ergebnissen (Weiß-Sieg / Remis / Schwarz-Sieg). Ein Klick auf einen Zug führt ihn auf dem
+  Brett aus; die drei häufigsten Züge werden als Pfeile angezeigt.
+- Umschaltbar zwischen Meisterpartien (Turnierpartien, beide Spieler ab Elo 2200) und Online-Partien (Lichess).
+- Eröffnungserkennung mit ECO-Code und deutschem Namen, z. B. „C65 Spanische Partie: Berliner Verteidigung“,
+  auch in der Analyse. Suche nach Eröffnungen über Name oder ECO-Code.
+- „In der Analyse öffnen“ übernimmt die Zugfolge in die Analyse.
+- Verwaltung: neuer Bereich „Daten“ zum Einspielen von Datenpaketen. Der Import läuft stückweise in eine
+  neue Tabelle; die alten Daten bleiben bis zum Abschluss aktiv. Datenpakete werden wie Updates geprüft
+  (Prüfsummen je Block).
+- Die Partiedaten kommen als eigenes Datenpaket (siehe Anleitung).
+
 ## 0.3.0
 
 - Neue Ansicht „Analyse“ (oben im Menü umschaltbar; eine laufende Partie bleibt dabei erhalten).

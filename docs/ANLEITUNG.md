@@ -37,6 +37,20 @@ Updates müssen nicht einzeln nacheinander eingespielt werden, wenn die Prüfsei
 Dateien und betroffene Datenbanktabellen werden auf den Stand vor dem Update gebracht.
 Alte Sicherungen können dort auch gelöscht werden.
 
+## Eröffnungsdatenbank einspielen (Datenpaket)
+
+Die Partiedaten für die Ansicht „Eröffnungen“ kommen als eigenes Paket
+`schach-eroeffnungen-<datenstand>.zip`. Es ersetzt beim Import die bisherigen Daten vollständig.
+
+1. Zuerst das Programm-Update ab 0.4.0 einspielen (legt die Tabelle an).
+2. Das Datenpaket wie ein Update hochladen. Es ist meist größer als das Upload-Limit:
+   dann per FTP nach `schach/_intern/updates/` laden.
+3. Verwaltung → **Daten** → Paket anklicken → Prüfsumme vergleichen → **Import starten**.
+4. Das Fenster offen lassen, bis „Import abgeschlossen“ erscheint (je nach Größe einige Minuten).
+   Die Seite bleibt währenddessen nutzbar; die alten Daten werden erst am Ende in einem Schritt ersetzt.
+   Bricht die Verbindung ab, die Seite **Daten** neu laden: der Import läuft dort weiter, wo er war.
+5. Danach kann das Datenpaket unter Updates/Daten gelöscht werden, um Platz zu sparen.
+
 ## Wenn etwas klemmt
 
 - **Seite zeigt dauerhaft „Wartungspause“:** In der Verwaltung → Übersicht → „Wartungsmodus ausschalten“.

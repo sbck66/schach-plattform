@@ -9,13 +9,21 @@
 <div class="overlay" role="presentation" onclick={onClose}>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="about-title" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onClose()}>
     <h2 id="about-title">Über diese Seite</h2>
-    <p>Schach gegen den Computer und Partieanalyse – direkt im Browser, ohne Anmeldung. Version {version}.</p>
+    <p>Schach gegen den Computer, Partieanalyse und Eröffnungsdatenbank – direkt im Browser, ohne Anmeldung. Version {version}.</p>
     <h3>Datenschutz</h3>
     <p>
       Partien und Analysen werden ausschließlich in deinem Browser berechnet; geladene PGN-Dateien werden nicht
       hochgeladen. Es werden keine Cookies gesetzt, keine Tracker oder externen Dienste geladen. Deine Einstellungen und
-      die zuletzt bearbeitete Analyse speichert nur dein Browser.
+      die zuletzt bearbeitete Analyse speichert nur dein Browser. Für die Eröffnungsdatenbank fragt dein Browser die
+      Zugstatistik der gezeigten Stellung bei diesem Server ab; dabei wird nur die Stellung übertragen und nichts über
+      dich gespeichert (abgesehen von den üblichen Zugriffsprotokollen des Webhosters).
     </p>
+    <h3>Datenquellen</h3>
+    <ul>
+      <li>Online-Partien: <a href="https://database.lichess.org/" target="_blank" rel="noopener">Lichess-Datenbank</a> (CC0)</li>
+      <li>Meisterpartien: <a href="https://theweekinchess.com/" target="_blank" rel="noopener">The Week in Chess</a></li>
+      <li>Eröffnungsnamen: <a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noopener">lichess-org/chess-openings</a> (CC0), ins Deutsche übertragen</li>
+    </ul>
     <h3>Verwendete freie Software</h3>
     <ul>
       <li><a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Stockfish</a> (GPL-3.0) als Web-Version von <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">stockfish.js</a></li>

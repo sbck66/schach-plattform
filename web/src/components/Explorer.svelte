@@ -507,6 +507,7 @@
     padding: 0.3rem 0.4rem;
     position: sticky;
     top: 0;
+    white-space: nowrap;
     background: var(--feld);
   }
   td {
@@ -529,7 +530,8 @@
   }
   .zahl small {
     display: inline-block;
-    width: 3.2em;
+    width: 3.4em;
+    margin-left: 0.3em;
     color: var(--leise);
     font-weight: 400;
   }

@@ -37,6 +37,10 @@ CHUNK_ROWS = 50_000
 MAX_PLIES = 40
 
 
+def de(n: int) -> str:
+    return f"{n:,}".replace(",", ".")
+
+
 def pos_key(board: chess.Board) -> int:
     # Erste vier FEN-Felder; en passant nur, wenn tatsächlich schlagbar (wie chessops makeFen).
     epd = board.epd()
@@ -141,7 +145,7 @@ def main():
             r = aggregate(tmp, label, src, *mins)
             print(f"  {label}: {len(r):,} Einträge", flush=True)
             rows += r
-            sources[label] = f"{desc}; {games[label]:,} Partien".replace(",", ".")
+            sources[label] = f"{desc}; {de(games[label])} Partien"
     if not rows:
         sys.exit("Keine Daten.")
 
@@ -168,7 +172,7 @@ def main():
         z.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=1))
         info = [f"# Eröffnungsdatenbank, Datenstand {a.version}", ""]
         info += [f"- {k}: {v}" for k, v in sources.items()]
-        info += ["", f"{len(rows):,} Einträge (Stellung + Zug) in {len(chunks)} Blöcken.".replace(",", "."),
+        info += ["", f"{de(len(rows))} Einträge (Stellung + Zug) in {len(chunks)} Blöcken.",
                  f"Erfasst werden die ersten {MAX_PLIES // 2} Züge jeder Partie."]
         z.writestr("CHANGELOG.md", "\n".join(info) + "\n")
     digest = hashlib.sha256(zpath.read_bytes()).hexdigest()

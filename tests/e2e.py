@@ -282,6 +282,7 @@ def main() -> None:
             if it.filename == "data/0001.tsv":
                 d = d.replace(b"\t", b"\t9", 1)
             zout.writestr(it.filename, d)
+    st, html, _ = c.get("/admin/?p=updates")
     st, html, _ = c.upload("/admin/", {"csrf": csrf(html), "action": "upload"}, "kaputt-daten.zip", bad.getvalue())
     st, html, _ = c.post("/admin/", {"csrf": csrf(html), "action": "data_start", "name": "kaputt-daten.zip"})
     token = csrf(html)
