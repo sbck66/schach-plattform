@@ -127,7 +127,7 @@ header nav .bald {
 main {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, min(82vh, 760px)) minmax(260px, 340px);
+  grid-template-columns: minmax(0, min(82vh, 760px)) minmax(300px, 430px);
   gap: 1.25rem;
   justify-content: center;
   align-items: start;
@@ -139,6 +139,7 @@ footer {
   font-size: 0.85rem;
 }
 .panel {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -269,16 +270,32 @@ cg-board square.check {
   background: radial-gradient(ellipse at center, rgb(255 0 0) 0%, rgb(231 0 0) 25%, rgb(169 0 0 / 0) 89%, rgb(158 0 0 / 0) 100%);
 }
 .cg-wrap coords {
-  font-weight: 700;
-  font-size: clamp(9px, 1.5vmin, 13px);
+  font-weight: 600;
+  font-size: clamp(10px, 1.5vmin, 13px);
 }
 .cg-wrap coords coord {
+  color: #e9e4da !important;
+  text-shadow: none;
+  opacity: 1;
   text-transform: lowercase;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.cg-wrap coords coord {
-  color: #fff !important;
-  text-shadow: 0 0 2px rgb(0 0 0 / 0.9), 0 0 1px rgb(0 0 0 / 0.9);
-  opacity: 0.9;
+.cg-wrap coords.ranks {
+  left: calc(-1 * var(--rb));
+  top: 0;
+  width: var(--rb);
+  height: 100%;
+}
+.cg-wrap coords.ranks coord {
+  transform: none;
+}
+.cg-wrap coords.files {
+  left: 0;
+  bottom: calc(-1 * var(--rb));
+  width: 100%;
+  height: var(--rb);
 }
 
 @media (max-width: 900px) {

@@ -80,10 +80,17 @@
 </div>
 
 <style>
+  /* Rahmen ums Brett; die Koordinaten stehen darin, nicht auf den Feldern. */
   .board-wrap {
+    --rb: clamp(16px, 2.6vmin, 24px);
     width: 100%;
     aspect-ratio: 1 / 1;
     position: relative;
+    box-sizing: border-box;
+    padding: var(--rb);
+    background: var(--rahmen, #3a3732);
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
   }
   .cg-wrap {
     width: 100%;

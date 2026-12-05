@@ -588,10 +588,15 @@
     gap: 0.25rem;
     font-size: 0.9rem;
   }
+  .partiewahl {
+    min-width: 0;
+  }
   .partiewahl select {
     font: inherit;
     padding: 0.35rem;
-    max-width: 100%;
+    width: 100%;
+    min-width: 0;
+    text-overflow: ellipsis;
   }
   .warnung {
     background: #fbebeb;
