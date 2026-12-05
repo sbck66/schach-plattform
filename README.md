@@ -1,0 +1,41 @@
+# Schachplattform
+
+Webbasierte Schachplattform: Spielen gegen Stockfish im Browser, Partien analysieren,
+Eröffnungen mit eigener Datenbank trainieren. Läuft auf einfachem PHP/MySQL-Webspace
+(entwickelt für 1blu Homepage Power, Adresse https://sbck.de/schach).
+
+## Aufbau
+
+```
+src/schach/            wird 1:1 als Ordner "schach" auf den Webspace geladen
+├─ index.php           Startseite (ab 0.2: Spiel-Oberfläche)
+├─ install/            Installer, sperrt sich nach der Einrichtung
+├─ admin/              Verwaltung: Updates, Sicherungen, Protokoll
+├─ api/                JSON-Schnittstellen
+└─ _intern/            per .htaccess gesperrt
+   ├─ app/             PHP-Klassen (Namespace Schach\)
+   ├─ migrations/      0001_name.sql (+ optional 0001_name.down.sql)
+   ├─ VERSION          aktuelle Version
+   ├─ updates/         hochgeladene Pakete (nicht im Repo)
+   └─ backups/         automatische Sicherungen (nicht im Repo)
+tools/build.py         baut Installations- und Update-ZIPs
+tests/e2e.py           End-to-End-Test gegen Apache + PHP + MySQL
+docs/ANLEITUNG.md      Installation und Updates für den Betreiber
+```
+
+## Release erstellen
+
+1. Version in `src/schach/_intern/VERSION` erhöhen und Abschnitt `## <version>` in `CHANGELOG.md` schreiben.
+2. Neue Migrationen als `_intern/migrations/NNNN_name.sql` anlegen. Tabellen, die sie verändern,
+   in der ersten Zeile angeben: `-- backup_tables: tabelle1, tabelle2` (werden vorher gesichert).
+   Für neue Tabellen eine `NNNN_name.down.sql` mit dem Rückweg anlegen.
+3. Committen, dann `python3 tools/build.py update --since v<letzte-version>`.
+4. Tag setzen: `git tag v<version>`.
+5. `dist/schach-update-<version>.zip` und die SHA-256-Prüfsumme an den Betreiber geben.
+
+## Tests
+
+```
+python3 tests/e2e.py --base http://localhost/schach --webroot /var/www/html/schach \
+    --db-name schach_test --db-user schach --db-pass geheim123
+```
