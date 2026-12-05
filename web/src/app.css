@@ -134,9 +134,27 @@ main {
   padding: 1.25rem;
 }
 footer {
-  text-align: center;
+  display: flex;
+  justify-content: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
   padding: 0.75rem;
   font-size: 0.85rem;
+}
+footer a {
+  color: inherit;
+}
+header .zahnrad {
+  margin-left: auto;
+  background: none;
+  border: 0;
+  color: #ddd;
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 0.2rem 0.4rem;
+}
+header .zahnrad:hover {
+  color: #fff;
 }
 .panel {
   min-width: 0;

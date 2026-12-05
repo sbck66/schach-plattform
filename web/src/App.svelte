@@ -3,6 +3,7 @@
   import Analysis from './components/Analysis.svelte';
   import Explorer from './components/Explorer.svelte';
   import AboutDialog from './components/AboutDialog.svelte';
+  import SettingsDialog from './components/SettingsDialog.svelte';
   import { BOARD_THEMES } from './lib/settings';
   import { settings, type Handoff } from './lib/store.svelte';
 
@@ -17,6 +18,31 @@
 
   let route = $state<Route>(fromHash());
   let showAbout = $state(false);
+  let showSettings = $state(false);
+  let links = $state<{ impressum?: string; datenschutz?: string }>({});
+
+  // Impressum- und Datenschutz-Links stellt der Betreiber in der Verwaltung ein.
+  fetch(new URL('api/status.php', document.baseURI))
+    .then((r) => r.json())
+    .then((j: { links?: { impressum?: string; datenschutz?: string } }) => (links = j.links ?? {}))
+    .catch(() => {});
+
+  // Figurensatz: zusätzliches Stylesheet, das die Standardfiguren überschreibt.
+  $effect(() => {
+    const id = 'figuren-css';
+    let el = document.getElementById(id) as HTMLLinkElement | null;
+    if (settings.pieces === 'cburnett') {
+      el?.remove();
+      return;
+    }
+    if (!el) {
+      el = document.createElement('link');
+      el.id = id;
+      el.rel = 'stylesheet';
+      document.head.appendChild(el);
+    }
+    el.href = new URL(`figuren/${settings.pieces}/figuren.css`, document.baseURI).href;
+  });
   let incoming = $state.raw<Handoff | undefined>();
   let analysisVisited = $state(fromHash() === 'analyse');
   let explorerVisited = $state(fromHash() === 'eroeffnungen');
@@ -45,6 +71,7 @@
       <a href="#/analyse" class:aktiv={route === 'analyse'} aria-current={route === 'analyse' ? 'page' : undefined}>Analyse</a>
       <a href="#/eroeffnungen" class:aktiv={route === 'eroeffnungen'} aria-current={route === 'eroeffnungen' ? 'page' : undefined}>Eröffnungen</a>
     </nav>
+    <button class="zahnrad" onclick={() => (showSettings = true)} title="Einstellungen" aria-label="Einstellungen">⚙</button>
   </header>
 
   <div class="ansicht" hidden={route !== 'spielen'}>
@@ -63,9 +90,14 @@
 
   <footer>
     <button class="link" onclick={() => (showAbout = true)}>Über diese Seite</button>
+    {#if links.impressum}<a href={links.impressum}>Impressum</a>{/if}
+    {#if links.datenschutz}<a href={links.datenschutz}>Datenschutz</a>{/if}
   </footer>
 </div>
 
 {#if showAbout}
-  <AboutDialog onClose={() => (showAbout = false)} />
+  <AboutDialog onClose={() => (showAbout = false)} {links} />
+{/if}
+{#if showSettings}
+  <SettingsDialog onClose={() => (showSettings = false)} />
 {/if}

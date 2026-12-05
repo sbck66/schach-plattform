@@ -10,10 +10,12 @@ export interface Settings {
   engineOn: boolean;
   /** Datenbasis der Eröffnungsdatenbank */
   explorerSource: 'meister' | 'online';
+  /** Figurensatz (Ordner unter figuren/) */
+  pieces: string;
 }
 
 const KEY = 'schach.einstellungen.v1';
-const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true, explorerSource: 'meister' };
+const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true, explorerSource: 'meister', pieces: 'cburnett' };
 
 export function loadSettings(): Settings {
   try {
@@ -37,4 +39,13 @@ export const BOARD_THEMES: { id: string; name: string; light: string; dark: stri
   { id: 'blau', name: 'Blau', light: '#dee3e6', dark: '#8ca2ad' },
   { id: 'gruen', name: 'Grün', light: '#ebecd0', dark: '#739552' },
   { id: 'kontrast', name: 'Hoher Kontrast', light: '#ffffff', dark: '#4a6b8a' },
+];
+
+/** Figurensätze mit freier Lizenz (Dateien unter public/figuren/<id>/). */
+export const PIECE_SETS: { id: string; name: string; credit: string }[] = [
+  { id: 'cburnett', name: 'Klassisch', credit: 'Colin M.L. Burnett, GPL-2.0-or-later' },
+  { id: 'merida', name: 'Merida', credit: 'Armando Hernández Marroquín, GPL-2.0-or-later' },
+  { id: 'mpchess', name: 'MP-Chess', credit: 'Maxime Chupin, GPL-3.0-or-later' },
+  { id: 'chessnut', name: 'Chessnut', credit: 'Alexis Luengas, Apache-2.0' },
+  { id: 'fantasy', name: 'Fantasy', credit: 'Maurizio Monge, MIT' },
 ];

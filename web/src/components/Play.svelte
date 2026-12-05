@@ -14,7 +14,7 @@
   import { chooseMove } from '../lib/ai';
   import { Clock, formatClock } from '../lib/clock';
   import { levelById, timeControlById } from '../lib/levels';
-  import { BOARD_THEMES, type Settings } from '../lib/settings';
+  import type { Settings } from '../lib/settings';
   import { sounds } from '../lib/sound';
   import { settings, persistSettings } from '../lib/store.svelte';
   import { makeSan } from 'chessops/san';
@@ -246,21 +246,6 @@
     orientation = orientation === 'white' ? 'black' : 'white';
   }
 
-  function toggleSound() {
-    settings.sound = !settings.sound;
-    persistSettings();
-  }
-
-  function setTheme(id: string) {
-    settings.board = id;
-    persistSettings();
-  }
-
-  function toggleDests() {
-    settings.showDests = !settings.showDests;
-    persistSettings();
-  }
-
   function analyze() {
     const me = 'Du';
     const pc = 'Computer (Stufe ' + level.id + ')';
@@ -379,25 +364,6 @@
       <button class="breit" onclick={analyze} disabled={!started || view.plies === 0}>Partie analysieren</button>
     </div>
 
-    <details class="optionen">
-      <summary>Einstellungen</summary>
-      <label class="zeile"><input type="checkbox" checked={settings.sound} onchange={toggleSound} /> Töne</label>
-      <label class="zeile"><input type="checkbox" checked={settings.showDests} onchange={toggleDests} /> Mögliche Züge anzeigen</label>
-      <div class="themen" role="radiogroup" aria-label="Brettfarbe">
-        {#each BOARD_THEMES as t}
-          <button
-            class="thema"
-            class:aktiv={settings.board === t.id}
-            role="radio"
-            aria-checked={settings.board === t.id}
-            title={t.name}
-            aria-label={t.name}
-            style="background:linear-gradient(135deg,{t.light} 50%,{t.dark} 50%)"
-            onclick={() => setTheme(t.id)}
-          ></button>
-        {/each}
-      </div>
-    </details>
   </aside>
 </main>
 

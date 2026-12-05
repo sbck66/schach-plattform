@@ -1,0 +1,12 @@
+.cg-wrap piece.pawn.white,.figur.pawn.white{background-image:url('wP.svg')}
+.cg-wrap piece.knight.white,.figur.knight.white{background-image:url('wN.svg')}
+.cg-wrap piece.bishop.white,.figur.bishop.white{background-image:url('wB.svg')}
+.cg-wrap piece.rook.white,.figur.rook.white{background-image:url('wR.svg')}
+.cg-wrap piece.queen.white,.figur.queen.white{background-image:url('wQ.svg')}
+.cg-wrap piece.king.white,.figur.king.white{background-image:url('wK.svg')}
+.cg-wrap piece.pawn.black,.figur.pawn.black{background-image:url('bP.svg')}
+.cg-wrap piece.knight.black,.figur.knight.black{background-image:url('bN.svg')}
+.cg-wrap piece.bishop.black,.figur.bishop.black{background-image:url('bB.svg')}
+.cg-wrap piece.rook.black,.figur.rook.black{background-image:url('bR.svg')}
+.cg-wrap piece.queen.black,.figur.queen.black{background-image:url('bQ.svg')}
+.cg-wrap piece.king.black,.figur.king.black{background-image:url('bK.svg')}

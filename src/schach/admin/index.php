@@ -22,6 +22,7 @@ $nav = [
     "$self?p=data" => 'Daten',
     "$self?p=backups" => 'Sicherungen',
     "$self?p=log" => 'Protokoll',
+    "$self?p=settings" => 'Einstellungen',
     "$self?p=password" => 'Passwort',
     "$self?p=logout" => 'Abmelden',
 ];
@@ -115,6 +116,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 Log::write('migration', 'ok', 'Manuell ausgeführt: ' . implode(', ', $done));
                 Layout::flash('ok', $done ? 'Ausgeführt: ' . implode(', ', $done) : 'Keine offenen Migrationen.');
                 Http::redirect($self);
+            case 'links':
+                foreach (['impressum_url' => 'Impressum', 'datenschutz_url' => 'Datenschutz'] as $k => $label) {
+                    $v = trim((string) ($_POST[$k] ?? ''));
+                    if ($v !== '' && !preg_match('#^(https?://[^\s"<>]+|/[^\s"<>]*)$#', $v)) {
+                        throw new RuntimeException("$label: Bitte eine vollständige Adresse (https://…) oder einen Pfad (/…) angeben.");
+                    }
+                    Config::set($k, $v);
+                }
+                Log::write('einstellungen', 'ok', 'Links für Impressum/Datenschutz geändert');
+                Layout::flash('ok', 'Gespeichert. Die Links erscheinen unten auf der Plattform.');
+                Http::redirect("$self?p=settings");
             case 'password':
                 $old = (string) ($_POST['old'] ?? '');
                 $new = (string) ($_POST['new'] ?? '');
@@ -139,6 +151,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'rollback', 'delete_backup' => "$self?p=backups",
             'upload', 'delete_package' => "$self?p=updates",
             'password' => "$self?p=password",
+            'links' => "$self?p=settings",
             default => $self,
         };
         Http::redirect($back);
@@ -356,6 +369,18 @@ switch ($page) {
             $rows ? '<table class="liste"><tr><th>Zeit</th><th>Aktion</th><th>Status</th><th>Version</th><th>Meldung</th></tr>' . $rows . '</table>'
                 : '<p>Noch keine Einträge.</p>',
             $nav, "$self?p=log");
+        exit;
+
+    case 'settings':
+        Layout::page('Einstellungen',
+            '<h2>Rechtliche Links</h2>'
+            . '<p>Diese Links erscheinen unten auf jeder Seite der Plattform und im Fenster „Über diese Seite“. '
+            . 'Sie können auf die Seiten deiner Hauptseite zeigen.</p>'
+            . '<form method="post" class="formular">' . $csrf . '<input type="hidden" name="action" value="links">'
+            . '<label>Impressum<input type="text" name="impressum_url" value="' . e((string) Config::get('impressum_url', '')) . '" placeholder="https://sbck.de/impressum"></label>'
+            . '<label>Datenschutzerklärung<input type="text" name="datenschutz_url" value="' . e((string) Config::get('datenschutz_url', '')) . '" placeholder="https://sbck.de/datenschutz"></label>'
+            . '<button type="submit">Speichern</button></form>',
+            $nav, "$self?p=settings");
         exit;
 
     case 'password':

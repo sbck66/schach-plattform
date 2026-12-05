@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { PIECE_SETS } from '../lib/settings';
   interface Props {
     onClose: () => void;
+    links?: { impressum?: string; datenschutz?: string };
   }
-  let { onClose }: Props = $props();
+  let { onClose, links = {} }: Props = $props();
+  const source = new URL('quelltext/schach-plattform-quelltext.zip', document.baseURI).href;
   const version = __APP_VERSION__;
 </script>
 
@@ -29,9 +32,22 @@
       <li><a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Stockfish</a> (GPL-3.0) als Web-Version von <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">stockfish.js</a></li>
       <li><a href="https://github.com/lichess-org/chessground" target="_blank" rel="noopener">chessground</a> (GPL-3.0) für das Brett</li>
       <li><a href="https://github.com/niklasf/chessops" target="_blank" rel="noopener">chessops</a> (GPL-3.0) für die Schachregeln</li>
-      <li>Figuren „cburnett“ von Colin M.L. Burnett (GPL-2.0-or-later)</li>
+      <li>
+        Figurensätze:
+        {#each PIECE_SETS as p, i}{p.name} ({p.credit}){i < PIECE_SETS.length - 1 ? '; ' : ''}{/each}
+      </li>
     </ul>
-    <p class="leise">Diese Seite steht als Ganzes unter der GPL-3.0.</p>
+    <p class="leise">
+      Diese Seite steht als Ganzes unter der GPL-3.0. Den vollständigen Quelltext dieser Version gibt es
+      <a href={source} download>hier zum Herunterladen</a>.
+    </p>
+    {#if links.impressum || links.datenschutz}
+      <p>
+        {#if links.impressum}<a href={links.impressum}>Impressum</a>{/if}
+        {#if links.impressum && links.datenschutz} · {/if}
+        {#if links.datenschutz}<a href={links.datenschutz}>Datenschutzerklärung</a>{/if}
+      </p>
+    {/if}
     <div class="actions"><button class="haupt" onclick={onClose}>Schließen</button></div>
   </div>
 </div>

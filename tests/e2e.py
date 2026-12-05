@@ -291,6 +291,16 @@ def main() -> None:
     st, html, _ = c.post("/admin/", {"csrf": token, "action": "data_cancel"})
     check("Import abgebrochen" in html and json.loads(c.get(api)[1])["daten"] == "test.1", "Abbruch lässt alte Daten aktiv")
 
+    print("Einstellungen")
+    st, html, _ = c.get("/admin/?p=settings")
+    st, html, _ = c.post("/admin/", {"csrf": csrf(html), "action": "links", "impressum_url": "javascript:alert(1)", "datenschutz_url": ""})
+    check("vollständige Adresse" in html, "ungültiger Link abgelehnt")
+    st, html, _ = c.post("/admin/", {"csrf": csrf(html), "action": "links", "impressum_url": "https://example.org/impressum", "datenschutz_url": "/datenschutz.html"})
+    links = json.loads(c.get("/api/status.php")[1])["links"]
+    check(links == {"impressum": "https://example.org/impressum", "datenschutz": "/datenschutz.html"}, "Links gespeichert und ausgeliefert")
+    st, body, _ = c.get("/quelltext/schach-plattform-quelltext.zip")
+    check(st == 200 and body.startswith("PK"), "Quelltext-ZIP herunterladbar")
+
     print("Protokoll")
     st, html, _ = c.get("/admin/?p=log")
     check(html.count("<tr") >= 4, "Protokoll enthält Einträge")

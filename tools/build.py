@@ -66,6 +66,18 @@ def current_files() -> dict[str, bytes]:
     return files
 
 
+SOURCE_ZIP = "quelltext/schach-plattform-quelltext.zip"
+
+
+def source_zip() -> bytes:
+    """Quelltext des aktuellen Commits als ZIP (GPL: Quelltext zum Download anbieten).
+    Gebaute Dateien (assets/) und die Engine-Binärdateien sind nicht enthalten."""
+    if git("status", "--porcelain", "--untracked-files=no").strip():
+        print("Warnung: nicht committete Änderungen sind nicht im Quelltext-ZIP enthalten.", file=sys.stderr)
+    return git("archive", "--format=zip", "--prefix=schach-plattform/", "HEAD", "--", ".",
+               f":(exclude){SRC}/assets", f":(exclude){SRC}/engine", f":(exclude){SRC}/app.html", binary=True)
+
+
 def files_at(ref: str) -> dict[str, bytes]:
     files = {}
     for line in git("ls-tree", "-r", "-z", "--name-only", ref, "--", SRC).split("\0"):
@@ -116,6 +128,7 @@ def write_checksum(path: Path) -> str:
 
 def build_install() -> Path:
     files = current_files()
+    files[SOURCE_ZIP] = source_zip()
     version = version_of(files)
     DIST.mkdir(exist_ok=True)
     out = DIST / f"schach-install-{version}.zip"
@@ -128,6 +141,7 @@ def build_install() -> Path:
 
 def build_update(since: str, full: bool) -> Path:
     now = current_files()
+    now[SOURCE_ZIP] = source_zip()
     old = files_at(since)
     version, min_version = version_of(now), version_of(old)
     if vtuple(version) <= vtuple(min_version):

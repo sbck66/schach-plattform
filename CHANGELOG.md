@@ -1,5 +1,15 @@
 # Änderungen
 
+## 1.0.0
+
+- Einstellungen jetzt zentral über das Zahnrad oben rechts: Figurensatz, Brettfarbe, Töne und Anzeige der
+  möglichen Züge gelten für alle Bereiche.
+- Fünf Figurensätze zur Auswahl (Klassisch, Merida, MP-Chess, Chessnut, Fantasy), alle unter freier Lizenz.
+- Links zu Impressum und Datenschutzerklärung unten auf jeder Seite; die Adressen werden in der Verwaltung
+  unter „Einstellungen“ eingetragen.
+- Der vollständige Quelltext jeder Version liegt zum Herunterladen bereit (GPL), verlinkt unter „Über diese Seite“.
+- Datenschutzhinweis und Quellenangaben im Fenster „Über diese Seite“ ergänzt.
+
 ## 0.4.0
 
 - Neue Ansicht „Eröffnungen“ (Eröffnungsdatenbank): zeigt für jede Stellung alle gespielten Züge mit Anzahl
