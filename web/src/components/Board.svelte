@@ -42,7 +42,21 @@
     });
   });
 
-  onDestroy(() => cg?.destroy());
+  // Wird das Brett sichtbar oder ändert sich seine Größe, muss chessground neu zeichnen.
+  let visible = $state(false);
+  let ro: ResizeObserver | undefined;
+  onMount(() => {
+    ro = new ResizeObserver(() => {
+      visible = el.offsetWidth > 0;
+      if (visible) cg?.redrawAll();
+    });
+    ro.observe(el);
+  });
+
+  onDestroy(() => {
+    ro?.disconnect();
+    cg?.destroy();
+  });
 
   $effect(() => {
     cg?.set({
@@ -56,7 +70,8 @@
   });
 
   $effect(() => {
-    cg?.setAutoShapes(shapes);
+    // Pfeile nur zeichnen, wenn das Brett sichtbar ist (sonst ungültige SVG-Koordinaten).
+    cg?.setAutoShapes(visible ? shapes : []);
   });
 </script>
 

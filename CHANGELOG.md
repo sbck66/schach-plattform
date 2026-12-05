@@ -1,5 +1,19 @@
 # Änderungen
 
+## 0.3.0
+
+- Neue Ansicht „Analyse“ (oben im Menü umschaltbar; eine laufende Partie bleibt dabei erhalten).
+- Partien im PGN-Format laden: einfügen oder als .pgn-Datei öffnen, auch mit vielen Partien, deutschen
+  Figurenbuchstaben (K D T L S), 0-0 als Rochade und Dateien im Windows-Zeichensatz. Die Datei wird nur im
+  Browser gelesen. Alternativ eine Stellung als FEN laden.
+- Notation mit Nebenvarianten in Klammern, Kommentaren und Bewertungszeichen (!, ?, !? …); jeder Zug ist anklickbar.
+- Navigation mit Knöpfen und Pfeiltasten (links/rechts: ein Halbzug, hoch/runter: Anfang/Ende), Brett drehen mit F.
+- Eigene Züge auf dem Brett legen neue Varianten an; Varianten können nach oben geschoben oder gelöscht werden.
+- Zuschaltbare Engine-Analyse: Bewertungsleiste neben dem Brett, Bewertung, Rechentiefe und beste Fortsetzung
+  in deutscher Notation (anklickbar), bester Zug als Pfeil.
+- „Partie analysieren“ übernimmt die eben gespielte Partie gegen den Computer in die Analyse.
+- PGN kopieren oder als Datei speichern; die zuletzt bearbeitete Analyse bleibt im Browser erhalten.
+
 ## 0.2.0
 
 - Spielen gegen den Computer (Stockfish 19 im Browser) in 6 Stufen von etwa 800 bis über 2500 Elo.

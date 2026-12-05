@@ -45,3 +45,19 @@ describe('Clock', () => {
     expect(formatClock(9400)).toBe('0:09.4');
   });
 });
+
+import { formatEval, whiteWinShare } from '../src/lib/analyzer';
+describe('Bewertung', () => {
+  it('formatiert deutsch', () => {
+    expect(formatEval({ cp: 35 })).toBe('+0,35');
+    expect(formatEval({ cp: -120 })).toBe('−1,20');
+    expect(formatEval({ cp: 0 })).toBe('0,00');
+    expect(formatEval({ mate: 3 })).toBe('#3');
+    expect(formatEval({ mate: -2 })).toBe('#−2');
+  });
+  it('Gewinnanteil', () => {
+    expect(whiteWinShare({ cp: 0 })).toBeCloseTo(0.5);
+    expect(whiteWinShare({ cp: 300 })).toBeGreaterThan(0.7);
+    expect(whiteWinShare({ mate: -1 })).toBe(0);
+  });
+});

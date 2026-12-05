@@ -18,6 +18,13 @@ from playwright.sync_api import Page, sync_playwright
 
 ok_count = 0
 
+PGN_DE = """[Event "Vereinsmeisterschaft"]
+[White "Müller"]
+[Black "Schäfer"]
+[Result "*"]
+
+1. e4 e5 2. Sf3 (2. f4 exf4) 2... Sc6 3. Lb5 {Spanisch} a6 4. La4 Sf6 5. 0-0 *"""
+
 
 def check(cond: bool, msg: str) -> None:
     global ok_count
@@ -29,7 +36,7 @@ def check(cond: bool, msg: str) -> None:
 
 
 def square_xy(page: Page, sq: str, orientation: str = "white") -> tuple[float, float]:
-    box = page.locator("cg-board").bounding_box()
+    box = page.locator("cg-board:visible").bounding_box()
     f = "abcdefgh".index(sq[0])
     r = int(sq[1]) - 1
     if orientation == "black":
@@ -44,7 +51,7 @@ def click_move(page: Page, frm: str, to: str, orientation: str = "white") -> Non
 
 
 def plies(page: Page) -> int:
-    cells = page.locator(".notation td:not(.nr)").all_inner_texts()
+    cells = page.locator(".notation:visible td:not(.nr)").all_inner_texts()
     return len([c for c in cells if c.strip()])
 
 
@@ -91,14 +98,14 @@ def main() -> None:
         print("Partie Stufe 1, Weiß")
         new_game(page, 1)
         page.wait_for_selector("cg-board piece")
-        check(page.locator("cg-board piece").count() == 32, "32 Figuren auf dem Brett")
+        check(page.locator("cg-board:visible piece").count() == 32, "32 Figuren auf dem Brett")
         page.mouse.click(*square_xy(page, "e2"))
         page.wait_for_timeout(100)
-        check(page.locator("cg-board square.move-dest").count() == 2, "Zielfelder für e2 werden angezeigt")
+        check(page.locator("cg-board:visible square.move-dest").count() == 2, "Zielfelder für e2 werden angezeigt")
         page.mouse.click(*square_xy(page, "e4"))
         dt = wait_plies(page, 2)
         check(dt < 2.0, f"KI antwortet auf Stufe 1 in {dt:.2f} s")
-        check(page.locator("cg-board square.last-move").count() == 2, "letzter Zug hervorgehoben")
+        check(page.locator("cg-board:visible square.last-move").count() == 2, "letzter Zug hervorgehoben")
         click_move(page, "e2", "e5")  # illegal (Feld besetzt/zu weit) -> nichts passiert
         page.wait_for_timeout(300)
         check(plies(page) == 2, "illegaler Zug wird ignoriert")
@@ -115,7 +122,7 @@ def main() -> None:
         check(plies(page) == 0, "Zurücknehmen nimmt eigenen und KI-Zug zurück")
         page.get_by_role("button", name="Brett drehen").click()
         page.wait_for_timeout(300)
-        check(page.locator(".cg-wrap.orientation-black").count() == 1, "Brett gedreht")
+        check(page.locator(".cg-wrap.orientation-black:visible").count() == 1, "Brett gedreht")
         page.get_by_role("button", name="Brett drehen").click()
 
         print("Antwortzeiten je Stufe (Ziel Stufen 1–4: unter 1,5 s)")
@@ -138,7 +145,7 @@ def main() -> None:
         print("Spiel als Schwarz")
         new_game(page, 2, "Schwarz")
         wait_plies(page, 1)
-        check(page.locator(".cg-wrap.orientation-black").count() == 1, "Brett aus Sicht von Schwarz, KI zieht zuerst")
+        check(page.locator(".cg-wrap.orientation-black:visible").count() == 1, "Brett aus Sicht von Schwarz, KI zieht zuerst")
 
         print("Uhr")
         new_game(page, 1, "Weiß", "Blitz 3 + 2")
@@ -166,6 +173,87 @@ def main() -> None:
         bg = page.evaluate("getComputedStyle(document.querySelector('.seite')).getPropertyValue('--feld-dunkel')")
         check(bg.strip() == "#8ca2ad", "Brettfarbe bleibt nach Neuladen erhalten")
 
+        print("Analyse")
+        page.goto(a.base + "/#/analyse")
+        page.reload()
+        page.wait_for_selector("main.analyse")
+        page.get_by_role("button", name="Partie laden (PGN / FEN)").click()
+        page.locator("textarea").fill(PGN_DE)
+        page.get_by_role("button", name="PGN laden").click()
+        page.wait_for_timeout(300)
+        moves = page.locator(".baum .zug").all_inner_texts()
+        check(moves[:4] == ["e4", "e5", "Sf3", "f4"], f"deutsche PGN mit Variante gelesen: {moves[:6]}")
+        check(page.locator(".baum .kommentar").count() == 1, "Kommentar angezeigt")
+        check("Müller – Schäfer" in page.locator(".kopfdaten").inner_text(), "Kopfdaten angezeigt")
+        page.locator(".baum .zug", has_text="Lb5").click()
+        page.keyboard.press("ArrowRight")
+        check(page.locator(".zug.aktuell").inner_text() == "a6", "Pfeil rechts geht einen Halbzug vor")
+        page.keyboard.press("ArrowLeft")
+        page.keyboard.press("ArrowLeft")
+        check(page.locator(".zug.aktuell").inner_text() == "Sc6", "Pfeil links geht zurück")
+        page.keyboard.press("ArrowUp")
+        check(page.locator(".zug.aktuell").count() == 0, "Pfeil hoch springt an den Anfang")
+        page.keyboard.press("ArrowDown")
+        check(page.locator(".zug.aktuell").inner_text() == "O-O", "Pfeil runter springt ans Ende")
+        t0 = time.time()
+        while time.time() - t0 < 10:
+            d = page.locator(".eval .leise").inner_text()
+            if int(d.split()[1].split("/")[0]) >= 12:
+                break
+            page.wait_for_timeout(200)
+        ev = page.locator(".eval .wert").inner_text()
+        check(ev[0] in "+−0#", f"Bewertung angezeigt: {ev}, {d}")
+        check(page.locator(".pv .pvzug").count() >= 3, "Hauptvariante angezeigt")
+        bar = page.locator("[role=meter]").get_attribute("aria-valuetext")
+        check(bar == ev, "Bewertungsleiste zeigt denselben Wert")
+        page.screenshot(path=out / "07-analyse.png")
+
+        print("Varianten bearbeiten")
+        page.keyboard.press("ArrowUp")
+        click_move(page, "d2", "d4")
+        page.wait_for_timeout(200)
+        check(page.locator(".zug.aktuell").inner_text() == "d4" and "var" in (page.locator(".zug.aktuell").get_attribute("class") or ""), "neuer Zug wird als Variante angelegt")
+        page.get_by_role("button", name="Variante nach oben").click()
+        check(page.locator(".baum .zug").first.inner_text() == "d4", "Variante zur Hauptvariante gemacht")
+        page.get_by_role("button", name="Zug und Folgezüge löschen").click()
+        check(page.locator(".baum .zug").first.inner_text() == "e4", "Variante gelöscht")
+        page.locator(".pv .pvzug").first.click() if page.locator(".pv .pvzug").count() else None
+
+        print("PGN-Datei (Windows-Zeichensatz)")
+        f = out / "test-latin1.pgn"
+        f.write_bytes('[White "Jürgen"]\n[Black "Björn"]\n\n1. d4 d5 2. c4 *\n'.encode("cp1252"))
+        page.get_by_role("button", name="Partie laden (PGN / FEN)").click()
+        page.locator(".datei input").set_input_files(str(f))
+        page.wait_for_timeout(300)
+        check("Jürgen – Björn" in page.locator(".kopfdaten").inner_text(), "Umlaute aus Windows-Datei korrekt")
+
+        print("FEN laden und Fehler")
+        page.get_by_role("button", name="Partie laden (PGN / FEN)").click()
+        page.locator(".dialog input:not([type=file])").fill("quatsch")
+        page.get_by_role("button", name="Stellung laden").click()
+        check(page.locator(".dialog .warnung").count() == 1, "ungültige FEN wird gemeldet")
+        page.locator(".dialog input:not([type=file])").fill("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1")
+        page.get_by_role("button", name="Stellung laden").click()
+        click_move(page, "a1", "a8")
+        page.wait_for_timeout(300)
+        check("Schachmatt" in page.locator(".engine").inner_text(), "Matt in der Analyse erkannt")
+        check(page.locator(".baum .zug").first.inner_text() == "Ta8#", "Mattzug in Notation")
+
+        print("Gespielte Partie analysieren")
+        page.goto(a.base + "/#/")
+        page.wait_for_timeout(300)
+        new_game(page, 1)
+        click_move(page, "e2", "e4")
+        wait_plies(page, 2)
+        page.get_by_role("button", name="Partie analysieren").click()
+        page.wait_for_selector("main.analyse:visible")
+        page.wait_for_timeout(300)
+        check(page.locator(".analyse .baum .zug").count() == 2, "Partie in Analyse übernommen")
+        check(page.locator(".zug.aktuell").count() == 1, "Analyse steht am Ende der Partie")
+        page.goto(a.base + "/#/")
+        page.wait_for_timeout(300)
+        check(plies(page) == 2, "Partie läuft nach dem Wechsel weiter")
+
         check(not errors, "keine Fehler in der Browser-Konsole" + (f": {errors}" if errors else ""))
 
         print("Handy")
@@ -174,7 +262,7 @@ def main() -> None:
         m.wait_for_selector("#ng-title")
         m.screenshot(path=out / "04-handy-dialog.png")
         m.get_by_role("button", name="Partie starten").click()
-        bw = m.locator("cg-board").bounding_box()["width"]
+        bw = m.locator("cg-board:visible").bounding_box()["width"]
         check(bw > 330, f"Brett auf dem Handy {bw:.0f} px breit")
         m.screenshot(path=out / "05-handy.png", full_page=True)
         page.screenshot(path=out / "06-desktop.png")

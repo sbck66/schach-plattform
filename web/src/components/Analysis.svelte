@@ -1,0 +1,735 @@
+<script lang="ts">
+  import { onDestroy, onMount, tick } from 'svelte';
+  import { chessgroundDests } from 'chessops/compat';
+  import { parseSquare, parseUci } from 'chessops/util';
+  import { makeSan } from 'chessops/san';
+  import type { Role, NormalMove } from 'chessops/types';
+  import type { Key } from 'chessground/types';
+  import type { DrawShape } from 'chessground/draw';
+
+  import Board from './Board.svelte';
+  import EvalBar from './EvalBar.svelte';
+  import PromotionDialog from './PromotionDialog.svelte';
+  import { AnalysisTree, gameTitle, notationTokens, parsePgnGames, positionFromFen, validateFen, type RawPgnGame, type TreeNode } from '../lib/tree';
+  import { germanSan } from '../lib/game';
+  import { Engine } from '../lib/engine';
+  import { Analyzer, formatEval, MAX_DEPTH, type Evaluation } from '../lib/analyzer';
+  import { sounds } from '../lib/sound';
+  import { settings, persistSettings, type Handoff } from '../lib/store.svelte';
+
+  interface Props {
+    active: boolean;
+    /** Eine gespielte Partie, die analysiert werden soll (wird einmal übernommen) */
+    incoming?: Handoff;
+    onIncomingTaken: () => void;
+  }
+  let { active, incoming, onIncomingTaken }: Props = $props();
+
+  const ENGINE_URL = new URL('engine/stockfish-19-lite-single.js', document.baseURI).href;
+  const STORE_KEY = 'schach.analyse.v1';
+  const promoChar: Record<string, string> = { queen: 'q', rook: 'r', bishop: 'b', knight: 'n' };
+
+  let tree = $state.raw(new AnalysisTree());
+  let headers = $state.raw(new Map<string, string>());
+  let currentId = $state(0);
+  let rev = $state(0);
+  let orientation = $state<'white' | 'black'>('white');
+  let promotion = $state<{ from: Key; to: Key } | undefined>();
+  let evaluation = $state<Evaluation | undefined>();
+  let engineError = $state('');
+
+  // Import
+  let showImport = $state(false);
+  let pgnText = $state('');
+  let fenText = $state('');
+  let importError = $state('');
+  let warnings = $state<string[]>([]);
+  let games = $state.raw<RawPgnGame[]>([]);
+  let gameIndex = $state(0);
+  let copied = $state('');
+
+  let engine: Engine | undefined;
+  const analyzer = new Analyzer(() => (engine ??= new Engine(ENGINE_URL, (m) => (engineError = m))));
+
+  const current = $derived.by(() => {
+    rev;
+    return tree.node(currentId) ?? tree.root;
+  });
+
+  const view = $derived.by(() => {
+    rev;
+    const pos = positionFromFen(current.fen);
+    return {
+      fen: current.fen,
+      turn: pos.turn,
+      dests: chessgroundDests(pos) as Map<Key, Key[]>,
+      lastMove: current.from ? ([current.from, current.to] as [Key, Key]) : undefined,
+      check: current.check,
+      tokens: notationTokens(tree, germanSan),
+      end: pos.isEnd(),
+      mate: pos.isCheckmate(),
+      stalemate: pos.isStalemate(),
+    };
+  });
+
+  /** Hauptvariante der Engine in deutscher Notation mit Zugnummern. */
+  const pvLine = $derived.by(() => {
+    const e = evaluation;
+    if (!e || e.fen !== current.fen || !e.pv.length) return [];
+    const pos = positionFromFen(e.fen);
+    const out: { text: string; uci: string }[] = [];
+    let ply = current.ply;
+    for (const u of e.pv.slice(0, 12)) {
+      const m = parseUci(u) as NormalMove | undefined;
+      if (!m || !pos.isLegal(m)) break;
+      ply++;
+      const white = ply % 2 === 1;
+      const no = Math.ceil(ply / 2);
+      const prefix = white ? `${no}. ` : out.length === 0 ? `${no}… ` : '';
+      out.push({ text: prefix + germanSan(makeSan(pos, m)), uci: u });
+      pos.play(m);
+    }
+    return out;
+  });
+
+  const shapes = $derived.by((): DrawShape[] => {
+    const e = evaluation;
+    if (!settings.engineOn || !e || e.fen !== current.fen || !e.pv[0]) return [];
+    return [{ orig: e.pv[0].slice(0, 2) as Key, dest: e.pv[0].slice(2, 4) as Key, brush: 'paleBlue' }];
+  });
+
+  // ---------- Engine ----------
+  $effect(() => {
+    const fen = current.fen;
+    if (!active || !settings.engineOn || view.end) {
+      analyzer.stop();
+      engine?.stop();
+      if (view.end) evaluation = undefined;
+      return;
+    }
+    evaluation = analyzer.cached(fen);
+    void analyzer.analyze(fen, (e) => {
+      if (e.fen === current.fen) evaluation = e;
+    });
+  });
+
+  function toggleEngine() {
+    settings.engineOn = !settings.engineOn;
+    persistSettings();
+  }
+
+  // ---------- Navigation ----------
+  function goto(n: TreeNode | undefined) {
+    if (!n) return;
+    currentId = n.id;
+  }
+  const prev = () => goto(current.parent);
+  const next = () => goto(current.children[0]);
+  const first = () => goto(tree.root);
+  const last = () => goto(tree.lineEnd(current));
+
+  function onKey(e: KeyboardEvent) {
+    if (!active || promotion || showImport) return;
+    const tag = (e.target as HTMLElement)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const map: Record<string, () => void> = { ArrowLeft: prev, ArrowRight: next, ArrowUp: first, Home: first, ArrowDown: last, End: last, f: flip };
+    const fn = map[e.key];
+    if (fn) {
+      e.preventDefault();
+      fn();
+    }
+  }
+
+  function flip() {
+    orientation = orientation === 'white' ? 'black' : 'white';
+  }
+
+  // ---------- Züge auf dem Brett ----------
+  function onBoardMove(from: Key, to: Key) {
+    const pos = positionFromFen(current.fen);
+    const sq = parseSquare(from);
+    const piece = sq === undefined ? undefined : pos.board.get(sq);
+    if (piece?.role === 'pawn' && (to[1] === '8' || to[1] === '1')) {
+      promotion = { from, to };
+      return;
+    }
+    play(from + to);
+  }
+
+  function onPromotion(role: Role | undefined) {
+    const p = promotion;
+    promotion = undefined;
+    if (p && role) play(p.from + p.to + promoChar[role]);
+    else rev++;
+  }
+
+  function play(uci: string) {
+    const before = current.children.length;
+    const n = tree.addMove(current, uci);
+    if (!n) {
+      rev++;
+      return;
+    }
+    if (n.check) sounds.check();
+    else sounds.move();
+    if (current.children.length !== before) save();
+    currentId = n.id;
+    rev++;
+  }
+
+  function playPv(i: number) {
+    let n: TreeNode | undefined = current;
+    for (const step of pvLine.slice(0, i + 1)) {
+      n = n && tree.addMove(n, step.uci);
+    }
+    if (n) {
+      currentId = n.id;
+      save();
+      rev++;
+    }
+  }
+
+  function removeCurrent() {
+    const p = tree.remove(current);
+    if (p) {
+      currentId = p.id;
+      save();
+      rev++;
+    }
+  }
+
+  function promoteCurrent() {
+    tree.promote(current);
+    save();
+    rev++;
+  }
+
+  // ---------- Laden ----------
+  function setTree(t: AnalysisTree, h: Map<string, string>, goEnd = false) {
+    analyzer.stop();
+    tree = t;
+    headers = h;
+    currentId = goEnd ? tree.lineEnd(tree.root).id : 0;
+    evaluation = undefined;
+    rev++;
+    save();
+  }
+
+  function loadPgn(text: string) {
+    importError = '';
+    warnings = [];
+    let parsed: RawPgnGame[];
+    try {
+      parsed = parsePgnGames(text);
+    } catch (e) {
+      importError = 'Die PGN konnte nicht gelesen werden: ' + String(e);
+      return;
+    }
+    if (!parsed.length || (parsed.length === 1 && !parsed[0].moves.children.length && !parsed[0].headers.has('FEN'))) {
+      importError = 'In diesem Text wurde keine Partie gefunden. Erwartet wird PGN, z. B. „1. e4 e5 2. Sf3 …“.';
+      return;
+    }
+    if (parsed.length > 2000) {
+      warnings = [`Die Datei enthält ${parsed.length} Partien; angezeigt werden die ersten 2000.`];
+      parsed = parsed.slice(0, 2000);
+    }
+    games = parsed;
+    selectGame(0);
+    showImport = false;
+  }
+
+  function selectGame(i: number) {
+    gameIndex = i;
+    const loaded = AnalysisTree.fromPgnGame(games[i]);
+    warnings = loaded.warnings;
+    setTree(loaded.tree, loaded.headers);
+  }
+
+  /** Deutsche Figurenbuchstaben in englische umwandeln und 0-0 als Rochade erkennen. */
+  function normalizeGermanPgn(text: string): string {
+    text = text.replace(/\{[^}]*\}|\[[^\]]*\]|\b0-0-0\b|\b0-0\b/g, (m) => (m === '0-0-0' ? 'O-O-O' : m === '0-0' ? 'O-O' : m));
+    if (/\b[KDTLS][a-h]?[1-8]?x?[a-h][1-8]/.test(text) && !/\b[QRBN][a-h]?[1-8]?x?[a-h][1-8]/.test(text)) {
+      return text.replace(/\{[^}]*\}|\[[^\]]*\]|\b([KDTLS])(?=[a-h1-8x])/g, (m, p) => (p ? ({ K: 'K', D: 'Q', T: 'R', L: 'B', S: 'N' } as Record<string, string>)[p] : m));
+    }
+    return text;
+  }
+
+  function importText() {
+    loadPgn(normalizeGermanPgn(pgnText));
+  }
+
+  async function importFile(e: Event) {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    if (file.size > 30 * 1024 * 1024) {
+      importError = 'Die Datei ist größer als 30 MB. Bitte eine kleinere Datei wählen.';
+      return;
+    }
+    const buf = await file.arrayBuffer();
+    let text: string;
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+    } catch {
+      text = new TextDecoder('windows-1252').decode(buf);
+    }
+    pgnText = text.length < 200000 ? text : '';
+    loadPgn(normalizeGermanPgn(text));
+    (e.target as HTMLInputElement).value = '';
+  }
+
+  function importFen() {
+    importError = '';
+    const err = validateFen(fenText);
+    if (err) {
+      importError = err;
+      return;
+    }
+    games = [];
+    warnings = [];
+    setTree(new AnalysisTree(fenText.trim()), new Map());
+    showImport = false;
+  }
+
+  function newBoard() {
+    games = [];
+    warnings = [];
+    setTree(new AnalysisTree(), new Map());
+  }
+
+  // ---------- Export und Speichern ----------
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(STORE_KEY, tree.toPgn(headers));
+      } catch {
+        /* ohne Speichern weiter */
+      }
+    }, 300);
+  }
+
+  async function copyPgn() {
+    const pgn = tree.toPgn(headers);
+    try {
+      await navigator.clipboard.writeText(pgn);
+      copied = 'PGN kopiert.';
+    } catch {
+      pgnText = pgn;
+      showImport = true;
+      copied = '';
+    }
+    setTimeout(() => (copied = ''), 2500);
+  }
+
+  function downloadPgn() {
+    const blob = new Blob([tree.toPgn(headers)], { type: 'application/x-chess-pgn' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const w = headers.get('White') ?? 'partie';
+    const b = headers.get('Black') ?? '';
+    a.download = `${w}${b ? '-' + b : ''}`.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60) + '.pgn';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  onMount(() => {
+    try {
+      const saved = localStorage.getItem(STORE_KEY);
+      if (saved) {
+        const [g] = AnalysisTree.fromPgn(saved);
+        if (g) {
+          tree = g.tree;
+          headers = g.headers;
+          rev++;
+        }
+      }
+    } catch {
+      /* gespeicherte Analyse unlesbar – leeres Brett */
+    }
+  });
+
+  $effect(() => {
+    if (incoming) {
+      const t = AnalysisTree.fromMoves(incoming.startFen, incoming.moves);
+      games = [];
+      warnings = [];
+      setTree(t, incoming.headers, true);
+      onIncomingTaken();
+    }
+  });
+
+  onDestroy(() => {
+    analyzer.stop();
+    engine?.terminate();
+  });
+
+  // aktuellen Zug in der Notation sichtbar halten
+  let notationEl: HTMLDivElement | undefined = $state();
+  $effect(() => {
+    currentId;
+    void tick().then(() => {
+      const el = notationEl?.querySelector('.zug.aktuell') as HTMLElement | null;
+      el?.scrollIntoView({ block: 'nearest' });
+    });
+  });
+
+  const headerLine = $derived.by(() => {
+    const clean = (v?: string) => (v && !/^\?+$/.test(v) && !v.startsWith('????') ? v : undefined);
+    const w = clean(headers.get('White'));
+    const b = clean(headers.get('Black'));
+    const ev = [clean(headers.get('Event')), clean(headers.get('Site')), clean(headers.get('Date'))].filter(Boolean).join(' · ');
+    const res = clean(headers.get('Result'));
+    return { players: w || b ? `${w ?? '?'} – ${b ?? '?'}` : '', ev, res: res && res !== '*' ? res : '' };
+  });
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+<main class="analyse">
+  <section class="brett mit-leiste" aria-label="Analysebrett">
+    {#if settings.engineOn}
+      <EvalBar evaluation={evaluation?.fen === current.fen ? evaluation : undefined} {orientation} />
+    {/if}
+    <div class="brett-innen">
+      <Board
+        fen={view.fen}
+        {orientation}
+        turnColor={view.turn}
+        movableColor={view.turn}
+        dests={view.dests}
+        lastMove={view.lastMove}
+        check={view.check}
+        showDests={settings.showDests}
+        {shapes}
+        onMove={onBoardMove}
+      />
+    </div>
+  </section>
+
+  <aside class="panel">
+    {#if headerLine.players || headerLine.ev}
+      <div class="kopfdaten">
+        {#if headerLine.players}<strong>{headerLine.players}</strong> {headerLine.res}{/if}
+        {#if headerLine.ev}<div class="leise">{headerLine.ev}</div>{/if}
+      </div>
+    {/if}
+
+    {#if games.length > 1}
+      <label class="partiewahl">
+        <span>Partie {gameIndex + 1} von {games.length}</span>
+        <select value={gameIndex} onchange={(e) => selectGame(Number((e.target as HTMLSelectElement).value))}>
+          {#each games as g, i}
+            <option value={i}>{gameTitle(g.headers, i)}</option>
+          {/each}
+        </select>
+      </label>
+    {/if}
+
+    {#each warnings as w}<p class="warnung">{w}</p>{/each}
+
+    <div class="engine">
+      <label class="schalter">
+        <input type="checkbox" checked={settings.engineOn} onchange={toggleEngine} />
+        <span>Engine-Analyse</span>
+      </label>
+      {#if settings.engineOn}
+        {#if engineError}
+          <p class="warnung">Fehler: {engineError}</p>
+        {:else if view.mate}
+          <p class="eval"><strong>Schachmatt</strong></p>
+        {:else if view.stalemate}
+          <p class="eval"><strong>Patt</strong></p>
+        {:else if view.end}
+          <p class="eval"><strong>Remis</strong> (ungenügendes Material)</p>
+        {:else}
+          <p class="eval">
+            <strong class="wert">{evaluation?.fen === current.fen ? formatEval(evaluation) : '…'}</strong>
+            <span class="leise">Tiefe {evaluation?.fen === current.fen ? evaluation.depth : 0}/{MAX_DEPTH}</span>
+          </p>
+          <p class="pv" aria-label="Beste Fortsetzung">
+            {#each pvLine as step, i}
+              <button class="pvzug" onclick={() => playPv(i)} title="Bis hierher übernehmen">{step.text}</button>{' '}
+            {/each}
+          </p>
+        {/if}
+      {/if}
+    </div>
+
+    <div class="notation baum" bind:this={notationEl} aria-label="Notation">
+      {#if view.tokens.length === 0}
+        <p class="leer">Noch keine Züge. Ziehe auf dem Brett oder lade eine Partie.</p>
+      {:else}
+        {#each view.tokens as t}
+          {#if t.kind === 'move'}
+            {#if t.number}<span class="nummer" class:var={t.depth > 0}>{t.number}</span>{/if}<button
+              class="zug"
+              class:var={t.depth > 0}
+              class:aktuell={t.node.id === current.id}
+              onclick={() => goto(t.node)}>{t.label}</button
+            >{' '}
+          {:else if t.kind === 'comment'}
+            <span class="kommentar" class:var={t.depth > 0}>{t.text}</span>{' '}
+          {:else if t.kind === 'open'}
+            <span class="klammer" class:block={t.depth === 1}>(</span>
+          {:else}
+            <span class="klammer">)</span>{' '}
+          {/if}
+        {/each}
+      {/if}
+    </div>
+
+    <div class="navi" role="group" aria-label="Navigation">
+      <button onclick={first} disabled={current === tree.root} title="Zum Anfang (Pfeil hoch)" aria-label="Zum Anfang">⏮</button>
+      <button onclick={prev} disabled={!current.parent} title="Zurück (Pfeil links)" aria-label="Einen Halbzug zurück">◀</button>
+      <button onclick={next} disabled={!current.children.length} title="Vor (Pfeil rechts)" aria-label="Einen Halbzug vor">▶</button>
+      <button onclick={last} disabled={!current.children.length} title="Zum Ende (Pfeil runter)" aria-label="Zum Ende">⏭</button>
+      <button onclick={flip} title="Brett drehen (Taste F)" aria-label="Brett drehen">⇅</button>
+    </div>
+
+    {#if current !== tree.root}
+      <div class="variante">
+        {#if !tree.isMainline(current)}
+          <button onclick={promoteCurrent}>Variante nach oben</button>
+        {/if}
+        <button onclick={removeCurrent}>Zug und Folgezüge löschen</button>
+      </div>
+    {/if}
+
+    <div class="knoepfe">
+      <button onclick={() => (showImport = true)}>Partie laden (PGN / FEN)</button>
+      <button onclick={copyPgn}>PGN kopieren</button>
+      <button onclick={downloadPgn}>PGN speichern</button>
+      <button class="breit" onclick={newBoard}>Neues Brett</button>
+    </div>
+    {#if copied}<p class="leise" role="status">{copied}</p>{/if}
+  </aside>
+</main>
+
+{#if showImport}
+  <div class="overlay" role="presentation">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="imp-title" tabindex="-1" onkeydown={(e) => e.key === 'Escape' && (showImport = false)}>
+      <h2 id="imp-title">Partie laden</h2>
+      {#if importError}<p class="warnung" role="alert">{importError}</p>{/if}
+      <label class="feld">
+        <span>PGN einfügen</span>
+        <textarea bind:value={pgnText} rows="8" placeholder={'[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Sf3 Sc6 3. Lb5 …'} spellcheck="false"></textarea>
+      </label>
+      <div class="zeile">
+        <button class="haupt" onclick={importText} disabled={!pgnText.trim()}>PGN laden</button>
+        <label class="datei">
+          <input type="file" accept=".pgn,.txt,application/x-chess-pgn,text/plain" onchange={importFile} />
+          <span>oder .pgn-Datei wählen …</span>
+        </label>
+      </div>
+      <p class="leise">Die Datei wird nur in deinem Browser gelesen und nicht hochgeladen. Englische und deutsche Figurenbuchstaben werden erkannt.</p>
+      <label class="feld">
+        <span>Oder Stellung als FEN</span>
+        <input bind:value={fenText} placeholder="rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1" spellcheck="false" />
+      </label>
+      <div class="zeile">
+        <button onclick={importFen} disabled={!fenText.trim()}>Stellung laden</button>
+        <span class="spacer"></span>
+        <button class="leise" onclick={() => (showImport = false)}>Schließen</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
+{#if promotion}
+  <PromotionDialog color={view.turn} onPick={onPromotion} />
+{/if}
+
+<style>
+  .mit-leiste {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .brett-innen {
+    flex: 1;
+    min-width: 0;
+  }
+  .kopfdaten .leise,
+  .leise {
+    color: var(--leise);
+    font-size: 0.88rem;
+  }
+  .partiewahl {
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.9rem;
+  }
+  .partiewahl select {
+    font: inherit;
+    padding: 0.35rem;
+    max-width: 100%;
+  }
+  .warnung {
+    background: #fbebeb;
+    color: #8a1c1c;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+  .engine {
+    border: 1px solid var(--rand);
+    border-radius: 7px;
+    padding: 0.5rem 0.6rem;
+    background: var(--feld);
+  }
+  .schalter {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    font-weight: 600;
+  }
+  .eval {
+    margin: 0.35rem 0 0.15rem;
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
+  }
+  .eval .wert {
+    font-size: 1.3rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .pv {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.6;
+  }
+  .pvzug {
+    border: 0;
+    background: none;
+    padding: 0 0.1rem;
+    color: var(--text);
+  }
+  .pvzug:hover {
+    background: var(--akzent-hell);
+  }
+  .baum {
+    padding: 0.5rem 0.6rem;
+    line-height: 1.75;
+    max-height: 320px;
+  }
+  .nummer {
+    color: var(--leise);
+    margin-right: 0.15rem;
+  }
+  .zug {
+    border: 0;
+    padding: 0 0.2rem;
+    background: none;
+    color: var(--text);
+    font-weight: 600;
+    border-radius: 4px;
+  }
+  .zug.var,
+  .nummer.var {
+    font-weight: 400;
+    color: var(--leise);
+    font-size: 0.93rem;
+  }
+  .zug.aktuell {
+    background: var(--akzent);
+    color: #fff;
+  }
+  .zug:hover:not(.aktuell) {
+    background: var(--akzent-hell);
+  }
+  .kommentar {
+    color: #2b6cb0;
+    font-style: italic;
+    font-size: 0.92rem;
+  }
+  .klammer {
+    color: var(--leise);
+  }
+  .klammer.block::before {
+    content: '';
+    display: block;
+  }
+  .navi {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.3rem;
+  }
+  .navi button {
+    font-size: 1.1rem;
+    padding: 0.45rem 0;
+  }
+  .variante {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+  .variante button {
+    font-size: 0.85rem;
+    padding: 0.35rem 0.6rem;
+  }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / 0.5);
+    display: grid;
+    place-items: center;
+    z-index: 40;
+    padding: 1rem;
+  }
+  .dialog {
+    background: var(--karte);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    width: min(620px, 100%);
+    max-height: 92vh;
+    overflow-y: auto;
+    display: grid;
+    gap: 0.7rem;
+  }
+  .dialog h2 {
+    margin: 0;
+  }
+  .feld {
+    display: grid;
+    gap: 0.3rem;
+    font-weight: 600;
+  }
+  .feld textarea,
+  .feld input {
+    font: 0.9rem ui-monospace, monospace;
+    padding: 0.5rem;
+    border: 1px solid var(--rand);
+    border-radius: 6px;
+    background: var(--feld);
+    color: var(--text);
+    width: 100%;
+  }
+  .zeile {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .spacer {
+    flex: 1;
+  }
+  .datei {
+    position: relative;
+    cursor: pointer;
+    color: var(--akzent);
+    text-decoration: underline;
+  }
+  .datei input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+  }
+  .datei:has(input:focus-visible) {
+    outline: 3px solid var(--fokus);
+  }
+</style>

@@ -81,6 +81,15 @@ a {
   display: flex;
   flex-direction: column;
 }
+.ansicht {
+  flex: 1;
+}
+.ansicht[hidden] {
+  display: none;
+}
+.knoepfe .breit {
+  grid-column: 1 / -1;
+}
 header {
   display: flex;
   align-items: center;
@@ -99,8 +108,14 @@ header nav {
   display: flex;
   gap: 1rem;
 }
-header nav span {
+header nav span,
+header nav a {
   color: #ccc;
+  text-decoration: none;
+  padding-bottom: 2px;
+}
+header nav a:hover {
+  color: #fff;
 }
 header nav .aktiv {
   color: #fff;
@@ -256,6 +271,8 @@ cg-board square.check {
 .cg-wrap coords {
   font-weight: 700;
   font-size: clamp(9px, 1.5vmin, 13px);
+}
+.cg-wrap coords coord {
   text-transform: lowercase;
 }
 .cg-wrap coords coord {

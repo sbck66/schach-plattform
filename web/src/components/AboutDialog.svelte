@@ -9,11 +9,12 @@
 <div class="overlay" role="presentation" onclick={onClose}>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="about-title" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onClose()}>
     <h2 id="about-title">Über diese Seite</h2>
-    <p>Schach gegen den Computer – direkt im Browser, ohne Anmeldung. Version {version}.</p>
+    <p>Schach gegen den Computer und Partieanalyse – direkt im Browser, ohne Anmeldung. Version {version}.</p>
     <h3>Datenschutz</h3>
     <p>
-      Die Partien werden ausschließlich in deinem Browser berechnet. Es werden keine Cookies gesetzt, keine Tracker oder
-      externen Dienste geladen. Deine Einstellungen (Spielstärke, Brettfarbe, Töne) speichert nur dein Browser.
+      Partien und Analysen werden ausschließlich in deinem Browser berechnet; geladene PGN-Dateien werden nicht
+      hochgeladen. Es werden keine Cookies gesetzt, keine Tracker oder externen Dienste geladen. Deine Einstellungen und
+      die zuletzt bearbeitete Analyse speichert nur dein Browser.
     </p>
     <h3>Verwendete freie Software</h3>
     <ul>

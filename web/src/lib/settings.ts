@@ -6,10 +6,12 @@ export interface Settings {
   sound: boolean;
   board: string;
   showDests: boolean;
+  /** Engine-Analyse in der Analyse-Ansicht eingeschaltet */
+  engineOn: boolean;
 }
 
 const KEY = 'schach.einstellungen.v1';
-const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true };
+const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true };
 
 export function loadSettings(): Settings {
   try {
