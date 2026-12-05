@@ -254,15 +254,14 @@ cg-board square.check {
   background: radial-gradient(ellipse at center, rgb(255 0 0) 0%, rgb(231 0 0) 25%, rgb(169 0 0 / 0) 89%, rgb(158 0 0 / 0) 100%);
 }
 .cg-wrap coords {
-  font-weight: 600;
+  font-weight: 700;
+  font-size: clamp(9px, 1.5vmin, 13px);
+  text-transform: lowercase;
 }
-.cg-wrap coords.ranks coord:nth-child(odd),
-.cg-wrap coords.files coord:nth-child(even) {
-  color: var(--feld-hell);
-}
-.cg-wrap coords.ranks coord:nth-child(even),
-.cg-wrap coords.files coord:nth-child(odd) {
-  color: var(--feld-dunkel);
+.cg-wrap coords coord {
+  color: #fff !important;
+  text-shadow: 0 0 2px rgb(0 0 0 / 0.9), 0 0 1px rgb(0 0 0 / 0.9);
+  opacity: 0.9;
 }
 
 @media (max-width: 900px) {

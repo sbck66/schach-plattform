@@ -81,47 +81,53 @@ def sh(*args, cwd=None):
     return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True).stdout
 
 
-def build_test_packages(tmp: Path) -> dict[str, Path]:
-    """Baut drei Pakete: 0.1.1 (gültig), 0.1.2 (Migration schlägt fehl), manipuliert."""
+def bump(v: str, n: int) -> str:
+    a, b, c = (int(x) for x in v.split("."))
+    return f"{a}.{b}.{c + n}"
+
+
+def build_test_packages(tmp: Path) -> dict[str, Path | str]:
+    """Baut drei Pakete auf Basis des aktuellen Stands V: V+1 (gültig), V+2 (Migration schlägt fehl), manipuliert."""
     repo = tmp / "repo"
     sh("git", "clone", "-q", str(REPO), str(repo))
-    sh("git", "tag", "v0.1.0", cwd=repo)
+    sh("git", "tag", "-f", "e2e-basis", cwd=repo)
     g = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
     s = repo / "src/schach"
+    base = (s / "_intern/VERSION").read_text().strip()
+    v1, v2 = bump(base, 1), bump(base, 2)
 
-    # 0.1.1: Datei geändert, Datei neu, Datei gelöscht, Migration mit Rückweg und Tabellensicherung
-    (s / "_intern/VERSION").write_text("0.1.1\n")
-    idx = s / "index.php"
-    idx.write_text(idx.read_text().replace("Hier entsteht", "TESTVERSION 0.1.1 – Hier entsteht"))
+    # V+1: Datei geändert, Datei neu, Datei gelöscht, Migration mit Rückweg und Tabellensicherung
+    (s / "_intern/VERSION").write_text(v1 + "\n")
+    (s / "api/marker.php").write_text("<?php echo 'TESTVERSION " + v1 + "';\n")
     (s / "api/neu.php").write_text("<?php echo 'neu';\n")
     (s / "api/status.php").unlink()
-    (s / "_intern/migrations/0002_testtabelle.sql").write_text(
+    (s / "_intern/migrations/0900_testtabelle.sql").write_text(
         "-- backup_tables: settings\n"
         "CREATE TABLE test_neu (id INT PRIMARY KEY) ENGINE=InnoDB;\n"
-        "INSERT INTO settings (k, v) VALUES ('test', 'aus 0.1.1');\n")
-    (s / "_intern/migrations/0002_testtabelle.down.sql").write_text("DROP TABLE IF EXISTS test_neu;\n")
-    (repo / "CHANGELOG.md").write_text((repo / "CHANGELOG.md").read_text() + "\n## 0.1.1\n\n- Testupdate\n")
-    sh("git", "add", "-A", cwd=repo); sh(*g, "commit", "-qm", "0.1.1", cwd=repo); sh("git", "tag", "v0.1.1", cwd=repo)
-    sh(sys.executable, "tools/build.py", "update", "--since", "v0.1.0", cwd=repo)
-    p011 = repo / "dist/schach-update-0.1.1.zip"
+        "INSERT INTO settings (k, v) VALUES ('test', 'aus " + v1 + "');\n")
+    (s / "_intern/migrations/0900_testtabelle.down.sql").write_text("DROP TABLE IF EXISTS test_neu;\n")
+    (repo / "CHANGELOG.md").write_text((repo / "CHANGELOG.md").read_text() + f"\n## {v1}\n\n- Testupdate\n")
+    sh("git", "add", "-A", cwd=repo); sh(*g, "commit", "-qm", v1, cwd=repo); sh("git", "tag", "-f", "e2e-v1", cwd=repo)
+    sh(sys.executable, "tools/build.py", "update", "--since", "e2e-basis", cwd=repo)
+    p1 = repo / f"dist/schach-update-{v1}.zip"
 
-    # 0.1.2: Migration schlägt fehl -> automatisches Zurücksetzen
-    (s / "_intern/VERSION").write_text("0.1.2\n")
-    idx.write_text(idx.read_text().replace("TESTVERSION 0.1.1", "TESTVERSION 0.1.2"))
-    (s / "_intern/migrations/0003_kaputt.sql").write_text("CREATE TABLE test_ok (id INT) ENGINE=InnoDB;\nSELECT * FROM gibt_es_nicht;\n")
-    sh("git", "add", "-A", cwd=repo); sh(*g, "commit", "-qm", "0.1.2", cwd=repo)
-    sh(sys.executable, "tools/build.py", "update", "--since", "v0.1.1", cwd=repo)
-    p012 = repo / "dist/schach-update-0.1.2.zip"
+    # V+2: Migration schlägt fehl -> automatisches Zurücksetzen
+    (s / "_intern/VERSION").write_text(v2 + "\n")
+    (s / "api/marker.php").write_text("<?php echo 'TESTVERSION " + v2 + "';\n")
+    (s / "_intern/migrations/0901_kaputt.sql").write_text("CREATE TABLE test_ok (id INT) ENGINE=InnoDB;\nSELECT * FROM gibt_es_nicht;\n")
+    sh("git", "add", "-A", cwd=repo); sh(*g, "commit", "-qm", v2, cwd=repo)
+    sh(sys.executable, "tools/build.py", "update", "--since", "e2e-v1", cwd=repo)
+    p2 = repo / f"dist/schach-update-{v2}.zip"
 
     # Manipuliert: Inhalt einer Datei verändern, Manifest bleibt
     bad = tmp / "schach-update-manipuliert.zip"
-    with zipfile.ZipFile(p011) as zi, zipfile.ZipFile(bad, "w") as zo:
+    with zipfile.ZipFile(p1) as zi, zipfile.ZipFile(bad, "w") as zo:
         for item in zi.infolist():
             data = zi.read(item.filename)
-            if item.filename == "files/index.php":
+            if item.filename == "files/api/marker.php":
                 data += b"<?php /* boese */ ?>"
             zo.writestr(item, data)
-    return {"ok": p011, "fail": p012, "bad": bad}
+    return {"ok": p1, "fail": p2, "bad": bad, "base": base, "v1": v1, "v2": v2}
 
 
 def main() -> None:
@@ -157,7 +163,7 @@ def main() -> None:
     st, html, _ = c.get("/install/")
     check(st == 403, "Installer danach gesperrt")
     st, html, _ = c.get("/")
-    check(st == 200 and "Hier entsteht" in html, "Startseite erreichbar")
+    check(st == 200 and "<title>Schach" in html, "Startseite erreichbar")
 
     print("Anmeldung")
     st, html, _ = c.get("/admin/")
@@ -165,7 +171,7 @@ def main() -> None:
     st, html, _ = c.post("/admin/", {"csrf": csrf(html), "password": "falsch"})
     check("Passwort ist falsch" in html, "falsches Passwort abgelehnt")
     st, html, _ = c.post("/admin/", {"csrf": csrf(html), "password": "Springer-e4-2026"})
-    check("Installierte Version" in html and "0.1.0" in html, "Anmeldung klappt, Übersicht zeigt 0.1.0")
+    check("Installierte Version" in html and pk["base"] in html, f"Anmeldung klappt, Übersicht zeigt {pk['base']}")
 
     print("Sperre nach Fehlversuchen")
     c2 = Client(a.base)
@@ -180,45 +186,45 @@ def main() -> None:
     print("Manipuliertes Paket")
     st, html, _ = c.get("/admin/?p=updates")
     st, html, url = c.upload("/admin/index.php", {"csrf": csrf(html), "action": "upload"}, pk["bad"].name, pk["bad"].read_bytes())
-    check("Prüfsumme stimmt nicht: index.php" in html, "Manipulation erkannt")
+    check("Prüfsumme stimmt nicht: api/marker.php" in html, "Manipulation erkannt")
     check("Jetzt einspielen" not in html, "kein Einspielen-Knopf bei Fehlern")
 
-    print("Update 0.1.1")
+    print(f"Update {pk['v1']}")
     st, html, _ = c.upload("/admin/index.php", {"csrf": csrf(html), "action": "upload"}, pk["ok"].name, pk["ok"].read_bytes())
-    check("0.1.0 → <strong>0.1.1" in html and "Testupdate" in html, "Paket wird mit Changelog angezeigt")
+    check(f"{pk['base']} → <strong>{pk['v1']}" in html and "Testupdate" in html, "Paket wird mit Changelog angezeigt")
     st, html, _ = c.post("/admin/index.php", {"csrf": csrf(html), "action": "apply", "name": pk["ok"].name})
     check("erfolgreich eingespielt" in html, "Update eingespielt")
-    check((web / "_intern/VERSION").read_text().strip() == "0.1.1", "VERSION ist 0.1.1")
-    check("TESTVERSION 0.1.1" in c.get("/")[1], "geänderte Datei aktiv")
+    check((web / "_intern/VERSION").read_text().strip() == pk["v1"], f"VERSION ist {pk['v1']}")
+    check(c.get("/api/marker.php")[1] == f"TESTVERSION {pk['v1']}", "neue Datei aktiv (Marker)")
     check(c.get("/api/neu.php")[1] == "neu", "neue Datei aktiv")
     check(c.get("/api/status.php")[0] == 404, "gelöschte Datei entfernt")
     rows = sh("sudo", "-n", "mysql", "-N", a.db_name, "-e", "SELECT v FROM settings WHERE k='test'; SHOW TABLES LIKE 'test_neu';")
-    check("aus 0.1.1" in rows and "test_neu" in rows, "Migration ausgeführt")
+    check(f"aus {pk['v1']}" in rows and "test_neu" in rows, "Migration ausgeführt")
     check((web / "_intern/config.php").is_file(), "config.php unangetastet")
     check(not (web / "_intern/maintenance.flag").exists(), "Wartungsmodus wieder aus")
 
-    print("Fehlschlagendes Update 0.1.2")
+    print(f"Fehlschlagendes Update {pk['v2']}")
     st, html, _ = c.get("/admin/?p=updates")
     st, html, _ = c.upload("/admin/index.php", {"csrf": csrf(html), "action": "upload"}, pk["fail"].name, pk["fail"].read_bytes())
     st, html, _ = c.post("/admin/index.php", {"csrf": csrf(html), "action": "apply", "name": pk["fail"].name})
     check("alter Stand wurde wiederhergestellt" in html, "Fehler gemeldet und automatisch zurückgesetzt")
-    check((web / "_intern/VERSION").read_text().strip() == "0.1.1", "weiterhin 0.1.1")
-    check("TESTVERSION 0.1.1" in c.get("/")[1], "Dateien von 0.1.1 wiederhergestellt")
-    check(not (web / "_intern/migrations/0003_kaputt.sql").exists(), "neue Datei des fehlerhaften Updates entfernt")
+    check((web / "_intern/VERSION").read_text().strip() == pk["v1"], f"weiterhin {pk['v1']}")
+    check(c.get("/api/marker.php")[1] == f"TESTVERSION {pk['v1']}", "Dateien wiederhergestellt")
+    check(not (web / "_intern/migrations/0901_kaputt.sql").exists(), "neue Datei des fehlerhaften Updates entfernt")
     check(not (web / "_intern/maintenance.flag").exists(), "Wartungsmodus aus")
 
-    print("Zurücksetzen 0.1.1 → 0.1.0")
+    print(f"Zurücksetzen {pk['v1']} → {pk['base']}")
     st, html, _ = c.get("/admin/?p=backups")
     m = re.search(r'name="action" value="rollback"><input type="hidden" name="id" value="([^"]+)"', html)
     check(m is not None, "Zurücksetzen wird angeboten")
     st, html, _ = c.post("/admin/index.php", {"csrf": csrf(html), "action": "rollback", "id": m.group(1)})
-    check("Zurückgesetzt auf Version 0.1.0" in html, "Zurücksetzen erfolgreich")
-    check((web / "_intern/VERSION").read_text().strip() == "0.1.0", "VERSION ist wieder 0.1.0")
+    check(f"Zurückgesetzt auf Version {pk['base']}" in html, "Zurücksetzen erfolgreich")
+    check((web / "_intern/VERSION").read_text().strip() == pk["base"], f"VERSION ist wieder {pk['base']}")
     check(c.get("/api/status.php")[0] == 200, "gelöschte Datei wiederhergestellt")
     check(c.get("/api/neu.php")[0] == 404, "neue Datei entfernt")
-    check("TESTVERSION" not in c.get("/")[1], "alte Startseite zurück")
+    check(c.get("/api/marker.php")[0] == 404, "Marker-Datei entfernt")
     rows = sh("sudo", "-n", "mysql", "-N", a.db_name, "-e", "SELECT COUNT(*) FROM settings WHERE k='test'; SHOW TABLES LIKE 'test_neu'; SELECT version FROM schema_migrations;")
-    check(rows.split()[0] == "0" and "test_neu" not in rows and "0002" not in rows, "Datenbank zurückgesetzt")
+    check(rows.split()[0] == "0" and "test_neu" not in rows and "0900" not in rows, "Datenbank zurückgesetzt")
 
     print("Protokoll")
     st, html, _ = c.get("/admin/?p=log")
