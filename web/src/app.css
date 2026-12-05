@@ -1,0 +1,282 @@
+:root {
+  --bg: #f4f1ea;
+  --karte: #ffffff;
+  --feld: #faf8f3;
+  --text: #1f1f1f;
+  --leise: #5f5f5f;
+  --rand: #d8d2c4;
+  --akzent: #2f6b3a;
+  --akzent-hell: #e3f0e4;
+  --fokus: #1a73e8;
+  --kopf: #262421;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d1c1a;
+    --karte: #2a2926;
+    --feld: #33312d;
+    --text: #ece8e1;
+    --leise: #b0aaa0;
+    --rand: #4a4740;
+    --akzent: #5fa86b;
+    --akzent-hell: #2f4a33;
+    --kopf: #121110;
+    color-scheme: dark;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  padding: 0.55rem 0.9rem;
+  border-radius: 7px;
+  border: 1px solid var(--rand);
+  background: var(--feld);
+  color: var(--text);
+}
+button:hover:not(:disabled) {
+  border-color: var(--akzent);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+button.haupt {
+  background: var(--akzent);
+  border-color: var(--akzent);
+  color: #fff;
+  font-weight: 600;
+}
+button.leise {
+  background: transparent;
+}
+button.link {
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  color: var(--leise);
+  padding: 0;
+}
+:focus-visible {
+  outline: 3px solid var(--fokus);
+  outline-offset: 2px;
+}
+a {
+  color: var(--akzent);
+}
+
+/* Seitenlayout */
+.seite {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.6rem 1.25rem;
+  background: var(--kopf);
+  color: #fff;
+}
+header .logo {
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+header nav {
+  display: flex;
+  gap: 1rem;
+}
+header nav span {
+  color: #ccc;
+}
+header nav .aktiv {
+  color: #fff;
+  border-bottom: 2px solid var(--akzent);
+}
+header nav .bald {
+  opacity: 0.45;
+}
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, min(82vh, 760px)) minmax(260px, 340px);
+  gap: 1.25rem;
+  justify-content: center;
+  align-items: start;
+  padding: 1.25rem;
+}
+footer {
+  text-align: center;
+  padding: 0.75rem;
+  font-size: 0.85rem;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: var(--karte);
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+  padding: 0.9rem;
+}
+.info .status {
+  font-weight: 600;
+  margin: 0.25rem 0;
+}
+.info .status.ende {
+  color: var(--akzent);
+  font-size: 1.05rem;
+}
+.gegnerinfo small {
+  color: var(--leise);
+}
+.tipp {
+  margin: 0;
+}
+.uhr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.45rem 0.75rem;
+  border-radius: 7px;
+  background: var(--feld);
+  border: 1px solid var(--rand);
+  font-variant-numeric: tabular-nums;
+}
+.uhr strong {
+  font-size: 1.6rem;
+}
+.uhr.laeuft {
+  background: var(--akzent-hell);
+  border-color: var(--akzent);
+}
+.uhr.knapp strong {
+  color: #c62828;
+}
+.notation {
+  max-height: 260px;
+  min-height: 120px;
+  overflow-y: auto;
+  border: 1px solid var(--rand);
+  border-radius: 7px;
+  background: var(--feld);
+}
+.notation table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.notation td {
+  padding: 0.2rem 0.5rem;
+}
+.notation td.nr {
+  color: var(--leise);
+  width: 3em;
+  text-align: right;
+}
+.notation tr:nth-child(even) {
+  background: rgb(127 127 127 / 0.08);
+}
+.notation .leer {
+  color: var(--leise);
+  padding: 0.5rem;
+  margin: 0;
+}
+.knoepfe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+.knoepfe button:first-child {
+  grid-column: 1 / -1;
+  background: var(--akzent);
+  border-color: var(--akzent);
+  color: #fff;
+  font-weight: 600;
+}
+.optionen summary {
+  cursor: pointer;
+  color: var(--leise);
+}
+.optionen .zeile {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.4rem 0;
+}
+.themen {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+.thema {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid var(--rand);
+}
+.thema.aktiv {
+  border-color: var(--akzent);
+  box-shadow: 0 0 0 2px var(--akzent);
+}
+
+/* Brett: Felder per CSS-Verlauf, Farben aus dem gewählten Thema */
+cg-board {
+  background-color: var(--feld-dunkel);
+  background-image: repeating-conic-gradient(var(--feld-dunkel) 0 25%, var(--feld-hell) 0 50%);
+  background-size: 25% 25%;
+}
+cg-board square.move-dest {
+  background: radial-gradient(rgb(20 85 30 / 0.5) 19%, rgb(0 0 0 / 0) 20%);
+}
+cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 0%, transparent 79%, rgb(20 85 0 / 0.3) 80%);
+}
+cg-board square.last-move {
+  background-color: rgb(155 199 0 / 0.41);
+}
+cg-board square.selected {
+  background-color: rgb(20 85 30 / 0.5);
+}
+cg-board square.check {
+  background: radial-gradient(ellipse at center, rgb(255 0 0) 0%, rgb(231 0 0) 25%, rgb(169 0 0 / 0) 89%, rgb(158 0 0 / 0) 100%);
+}
+.cg-wrap coords {
+  font-weight: 600;
+}
+.cg-wrap coords.ranks coord:nth-child(odd),
+.cg-wrap coords.files coord:nth-child(even) {
+  color: var(--feld-hell);
+}
+.cg-wrap coords.ranks coord:nth-child(even),
+.cg-wrap coords.files coord:nth-child(odd) {
+  color: var(--feld-dunkel);
+}
+
+@media (max-width: 900px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.5rem;
+  }
+  .brett {
+    max-width: min(100%, 92vh);
+    justify-self: center;
+    width: 100%;
+  }
+  header {
+    gap: 0.9rem;
+    padding: 0.5rem 0.75rem;
+  }
+}

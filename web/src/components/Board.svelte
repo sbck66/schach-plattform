@@ -1,0 +1,77 @@
+<script lang="ts">
+  import { onMount, onDestroy } from 'svelte';
+  import { Chessground } from 'chessground';
+  import type { Api } from 'chessground/api';
+  import type { Key, Color as CgColor } from 'chessground/types';
+  import type { DrawShape } from 'chessground/draw';
+
+  interface Props {
+    fen: string;
+    orientation: CgColor;
+    turnColor: CgColor;
+    /** Farbe, die ziehen darf (undefined = niemand) */
+    movableColor?: CgColor;
+    dests: Map<Key, Key[]>;
+    lastMove?: [Key, Key];
+    check: boolean;
+    showDests: boolean;
+    shapes?: DrawShape[];
+    onMove: (from: Key, to: Key) => void;
+  }
+
+  let { fen, orientation, turnColor, movableColor, dests, lastMove, check, showDests, shapes = [], onMove }: Props = $props();
+
+  let el: HTMLDivElement;
+  let cg: Api | undefined;
+
+  onMount(() => {
+    cg = Chessground(el, {
+      fen,
+      orientation,
+      coordinates: true,
+      animation: { enabled: true, duration: 180 },
+      highlight: { lastMove: true, check: true },
+      premovable: { enabled: false },
+      draggable: { enabled: true, showGhost: true },
+      drawable: { enabled: true },
+      movable: {
+        free: false,
+        rookCastle: true,
+        events: { after: (orig, dest) => onMove(orig, dest) },
+      },
+    });
+  });
+
+  onDestroy(() => cg?.destroy());
+
+  $effect(() => {
+    cg?.set({
+      fen,
+      orientation,
+      turnColor,
+      lastMove,
+      check: check ? turnColor : false,
+      movable: { color: movableColor, dests: movableColor ? dests : new Map(), showDests },
+    });
+  });
+
+  $effect(() => {
+    cg?.setAutoShapes(shapes);
+  });
+</script>
+
+<div class="board-wrap">
+  <div class="cg-wrap" bind:this={el}></div>
+</div>
+
+<style>
+  .board-wrap {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    position: relative;
+  }
+  .cg-wrap {
+    width: 100%;
+    height: 100%;
+  }
+</style>

@@ -9,3 +9,4 @@
 !/src/schach/_intern/backups/.gitkeep
 __pycache__/
 /tests/.run/
+/web/node_modules/
