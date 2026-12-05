@@ -226,6 +226,70 @@ def main() -> None:
     rows = sh("sudo", "-n", "mysql", "-N", a.db_name, "-e", "SELECT COUNT(*) FROM settings WHERE k='test'; SHOW TABLES LIKE 'test_neu'; SELECT version FROM schema_migrations;")
     check(rows.split()[0] == "0" and "test_neu" not in rows and "0900" not in rows, "Datenbank zurückgesetzt")
 
+    print("Eröffnungsdatenbank")
+    start_fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -"
+    api = "/api/explorer.php?quelle=meister&fen=" + urllib.parse.quote(start_fen)
+    st, body, _ = c.get(api)
+    check(st == 200 and json.loads(body) == {"moves": [], "total": 0, "daten": None}, "Schnittstelle antwortet ohne Daten leer")
+    check(c.get("/api/explorer.php?quelle=xyz&fen=" + urllib.parse.quote(start_fen))[0] == 400, "unbekannte Quelle abgelehnt")
+    check(c.get("/api/explorer.php?quelle=online&fen=" + urllib.parse.quote("x' OR 1=1 --"))[0] == 400, "ungültige FEN abgelehnt")
+    import gzip
+    games = ["1-0\t2400\te4 e5 Nf3 Nc6 Bb5 a6", "1/2-1/2\t2500\te4 c5 Nf3 d6 d4 cxd4", "0-1\t2300\td4 Nf6 c4 e6",
+             "1-0\t2200\te4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6"]
+    gz = tmp / "spiele.tsv.gz"
+    with gzip.open(gz, "wt") as f:
+        for i in range(40):
+            f.write(games[i % 4] + "\n")
+    sh(sys.executable, str(REPO / "tools/explorer_build.py"), "--meister", str(gz), "--online", str(gz), "--version", "test.1",
+       "--min-version", pk["base"], "--meister-min", "1", "1", "--online-min", "20", "11", "--chunk-rows", "7", "--out", str(tmp / "daten"))
+    dpkg = (tmp / "daten" / "schach-eroeffnungen-test.1.zip").read_bytes()
+    st, html, _ = c.get("/admin/?p=updates")
+    st, html, _ = c.upload("/admin/", {"csrf": csrf(html), "action": "upload"}, "schach-eroeffnungen-test.1.zip", dpkg)
+    check("Datenpaket Eröffnungsdatenbank" in html and "Import starten" in html, "Datenpaket erkannt und geprüft")
+    st, html, _ = c.post("/admin/", {"csrf": csrf(html), "action": "apply", "name": "schach-eroeffnungen-test.1.zip"})
+    check("unter „Daten“ importieren" in html, "Datenpaket lässt sich nicht als Update einspielen")
+    st, html, _ = c.post("/admin/", {"csrf": csrf(html), "action": "data_start", "name": "schach-eroeffnungen-test.1.zip"})
+    check("Import läuft" in html, "Import gestartet")
+    token = csrf(html)
+    state = None
+    for _ in range(50):
+        st, body, _ = c.post("/admin/", {"csrf": token, "action": "data_step"})
+        state = json.loads(body)["state"]
+        if state["next"] >= state["chunks"]:
+            break
+    check(state["chunks"] > 1 and state["next"] == state["chunks"], f"alle {state['chunks']} Blöcke importiert")
+    check(json.loads(c.get(api)[1])["total"] == 0, "alte Daten bleiben bis zum Abschluss aktiv")
+    st, body, _ = c.post("/admin/", {"csrf": token, "action": "data_finish"})
+    info = json.loads(body)["info"]
+    check(st == 200 and info["version"] == "test.1", "Daten aktiviert")
+    r = json.loads(c.get(api)[1])
+    moves = {m["uci"]: m for m in r["moves"]}
+    check(r["daten"] == "test.1" and r["total"] == 40 and moves["e2e4"]["white"] == 20 and moves["e2e4"]["draws"] == 10
+          and moves["d2d4"]["black"] == 10, "Meister-Statistik der Grundstellung stimmt")
+    fen_castle = "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq -"
+    r = json.loads(c.get("/api/explorer.php?quelle=meister&fen=" + urllib.parse.quote(fen_castle + " 4 4"))[1])
+    check([m["uci"] for m in r["moves"]] == ["e1g1"], "Rochade als e1g1, Halbzugzähler werden ignoriert")
+    r = json.loads(c.get("/api/explorer.php?quelle=online&fen=" + urllib.parse.quote(start_fen))[1])
+    check([m["uci"] for m in r["moves"]] == ["e2e4"], "Online-Quelle getrennt, seltene Züge ausgefiltert")
+    st, html, _ = c.get("/admin/?p=data")
+    check("test.1" in html and "Eingespielt am" in html, "Datenstand im Admin sichtbar")
+    # Manipuliertes Datenpaket
+    zin = zipfile.ZipFile(io.BytesIO(dpkg))
+    bad = io.BytesIO()
+    with zipfile.ZipFile(bad, "w") as zout:
+        for it in zin.infolist():
+            d = zin.read(it.filename)
+            if it.filename == "data/0001.tsv":
+                d = d.replace(b"\t", b"\t9", 1)
+            zout.writestr(it.filename, d)
+    st, html, _ = c.upload("/admin/", {"csrf": csrf(html), "action": "upload"}, "kaputt-daten.zip", bad.getvalue())
+    st, html, _ = c.post("/admin/", {"csrf": csrf(html), "action": "data_start", "name": "kaputt-daten.zip"})
+    token = csrf(html)
+    st, body, _ = c.post("/admin/", {"csrf": token, "action": "data_step"})
+    check(st == 500 and "Prüfsumme stimmt nicht" in body, "beschädigter Datenblock wird erkannt")
+    st, html, _ = c.post("/admin/", {"csrf": token, "action": "data_cancel"})
+    check("Import abgebrochen" in html and json.loads(c.get(api)[1])["daten"] == "test.1", "Abbruch lässt alte Daten aktiv")
+
     print("Protokoll")
     st, html, _ = c.get("/admin/?p=log")
     check(html.count("<tr") >= 4, "Protokoll enthält Einträge")

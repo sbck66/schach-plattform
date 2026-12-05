@@ -67,6 +67,12 @@ export class AnalysisTree {
    * Spielt einen Zug ab `node`. Existiert er schon (Haupt- oder Nebenvariante), wird dieser Knoten
    * zurückgegeben, sonst eine neue Variante angehängt. undefined bei illegalem Zug.
    */
+  /** Bringt einen Zug in die Form von chessops (Rochade als König schlägt Turm); undefined, wenn er nicht legal ist. */
+  static normalize(pos: Chess, m: NormalMove): NormalMove | undefined {
+    const move = normalizeMove(pos, m) as NormalMove;
+    return pos.isLegal(move) ? move : undefined;
+  }
+
   addMove(node: TreeNode, uci: string): TreeNode | undefined {
     const pos = positionFromFen(node.fen);
     const m = parseUci(uci);

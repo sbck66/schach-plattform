@@ -11,6 +11,7 @@ export default defineConfig({
   plugins: [svelte()],
   define: { __APP_VERSION__: JSON.stringify(version) },
   build: {
+    chunkSizeWarningLimit: 1000,
     outDir: '../src/schach',
     emptyOutDir: false,
     assetsDir: 'assets',

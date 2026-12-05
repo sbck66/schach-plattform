@@ -16,6 +16,7 @@
   import { Analyzer, formatEval, MAX_DEPTH, type Evaluation } from '../lib/analyzer';
   import { sounds } from '../lib/sound';
   import { settings, persistSettings, type Handoff } from '../lib/store.svelte';
+  import { loadOpenings, type Openings } from '../lib/openings';
 
   interface Props {
     active: boolean;
@@ -47,6 +48,19 @@
   let games = $state.raw<RawPgnGame[]>([]);
   let gameIndex = $state(0);
   let copied = $state('');
+
+  let openings = $state.raw<Openings | undefined>();
+  onMount(() => {
+    loadOpenings()
+      .then((o) => (openings = o))
+      .catch(() => {});
+  });
+  /** Eröffnungsname zur aktuellen Stellung (letzte benannte Stellung auf dem Weg dorthin). */
+  const opening = $derived.by(() => {
+    rev;
+    if (!openings || tree.root.fen.split(' ')[0] !== 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR') return undefined;
+    return openings.forLine([tree.root, ...tree.path(current)].map((n) => n.fen));
+  });
 
   let engine: Engine | undefined;
   const analyzer = new Analyzer(() => (engine ??= new Engine(ENGINE_URL, (m) => (engineError = m))));
@@ -415,6 +429,10 @@
       </div>
     {/if}
 
+    {#if opening}
+      <div class="eroeffnung" title={opening.nameEn}><span class="eco">{opening.eco}</span> {opening.name}</div>
+    {/if}
+
     {#if games.length > 1}
       <label class="partiewahl">
         <span>Partie {gameIndex + 1} von {games.length}</span>
@@ -554,6 +572,16 @@
   .leise {
     color: var(--leise);
     font-size: 0.88rem;
+  }
+  .eroeffnung {
+    font-size: 0.92rem;
+    line-height: 1.3;
+  }
+  .eco {
+    font: 600 0.8rem ui-monospace, monospace;
+    background: var(--akzent-hell);
+    border-radius: 4px;
+    padding: 0.05rem 0.35rem;
   }
   .partiewahl {
     display: grid;

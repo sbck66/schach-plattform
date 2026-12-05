@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use Schach\{Auth, Config, Db, Http, Layout, Log, Maintenance, Migrator, Package, Updater, Version};
+use Schach\{Auth, Config, DataImport, Db, Http, Layout, Log, Maintenance, Migrator, Package, Updater, Version};
 
 require __DIR__ . '/../_intern/app/bootstrap.php';
 
@@ -19,6 +19,7 @@ $self = 'index.php';
 $nav = [
     "$self" => 'Übersicht',
     "$self?p=updates" => 'Updates',
+    "$self?p=data" => 'Daten',
     "$self?p=backups" => 'Sicherungen',
     "$self?p=log" => 'Protokoll',
     "$self?p=password" => 'Passwort',
@@ -57,6 +58,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Http::redirect($self);
     }
     $action = (string) ($_POST['action'] ?? '');
+    if ($action === 'data_step' || $action === 'data_finish') {
+        // Schritte des Datenimports: werden per JavaScript aufgerufen und antworten mit JSON.
+        try {
+            $imp = new DataImport(Db::get());
+            Http::json($action === 'data_step' ? ['state' => $imp->step()] : ['info' => $imp->finish()]);
+        } catch (Throwable $e) {
+            Log::write('daten', 'fehler', $e->getMessage());
+            Http::json(['error' => $e->getMessage()], 500);
+        }
+    }
     $updater = new Updater(Db::get());
     try {
         switch ($action) {
@@ -70,6 +81,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     . (count($meta['saved_files']) + count($meta['new_files'])) . ' Dateien, '
                     . count($meta['migrations']) . ' Datenbank-Migration(en).');
                 Http::redirect($self);
+            case 'data_start':
+                (new DataImport(Db::get()))->start($updater->packagePath((string) ($_POST['name'] ?? '')));
+                Http::redirect("$self?p=data");
+            case 'data_cancel':
+                (new DataImport(Db::get()))->cancel();
+                Layout::flash('ok', 'Import abgebrochen. Die bisherigen Daten bleiben aktiv.');
+                Http::redirect("$self?p=data");
             case 'delete_package':
                 $updater->deletePackage((string) ($_POST['name'] ?? ''));
                 Layout::flash('ok', 'Paket gelöscht.');
@@ -116,7 +134,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (Throwable $e) {
         Layout::flash('fehler', $e->getMessage());
         $back = match ($action) {
-            'apply' => "$self?p=package&name=" . rawurlencode((string) ($_POST['name'] ?? '')),
+            'apply', 'data_start' => "$self?p=package&name=" . rawurlencode((string) ($_POST['name'] ?? '')),
+            'data_cancel' => "$self?p=data",
             'rollback', 'delete_backup' => "$self?p=backups",
             'upload', 'delete_package' => "$self?p=updates",
             'password' => "$self?p=password",
@@ -169,6 +188,34 @@ switch ($page) {
         }
         $ok = $pkg->validate(Version::current());
         $m = $pkg->manifest;
+        if ($pkg->isData()) {
+            $body = '<table class="liste">'
+                . '<tr><td>Datei</td><td>' . e($name) . '</td></tr>'
+                . '<tr><td>SHA-256 der Datei</td><td><code class="hash">' . e($pkg->sha256) . '</code></td></tr>'
+                . '<tr><td>Art</td><td>Datenpaket Eröffnungsdatenbank</td></tr>'
+                . '<tr><td>Datenstand</td><td><strong>' . e((string) ($m['version'] ?? '?')) . '</strong></td></tr>'
+                . '<tr><td>Einträge</td><td>' . e(number_format((int) ($m['rows'] ?? 0), 0, ',', '.')) . ' in ' . count($pkg->chunks()) . ' Blöcken</td></tr>'
+                . '<tr><td>Mindestversion</td><td>' . e((string) ($m['min_version'] ?? '?')) . '</td></tr>'
+                . '<tr><td>Erstellt</td><td>' . e((string) ($m['created'] ?? '?')) . '</td></tr>'
+                . '</table>';
+            foreach ($pkg->errors as $err) {
+                $body .= '<div class="meldung fehler">' . e($err) . '</div>';
+            }
+            if ($pkg->changelog !== '') {
+                $body .= '<h2>Inhalt</h2><pre class="changelog">' . e($pkg->changelog) . '</pre>';
+            }
+            if ($ok) {
+                $body .= '<form method="post" class="formular">' . $csrf
+                    . '<input type="hidden" name="action" value="data_start"><input type="hidden" name="name" value="' . e($name) . '">'
+                    . '<p>Die Daten werden stückweise in eine neue Tabelle geladen. Die Seite bleibt dabei nutzbar; '
+                    . 'erst am Ende werden die alten Daten in einem Schritt ersetzt. Das Fenster muss während des Imports geöffnet bleiben.</p>'
+                    . '<button type="submit">Import starten</button></form>';
+            }
+            $body .= '<form method="post" class="inline">' . $csrf . '<input type="hidden" name="action" value="delete_package">'
+                . '<input type="hidden" name="name" value="' . e($name) . '"><button class="leise" type="submit">Paket löschen</button></form>';
+            Layout::page('Datenpaket prüfen', $body, $nav, "$self?p=data");
+            exit;
+        }
         $body = '<table class="liste">'
             . '<tr><td>Datei</td><td>' . e($name) . '</td></tr>'
             . '<tr><td>SHA-256 der Datei</td><td><code class="hash">' . e($pkg->sha256) . '</code></td></tr>'
@@ -202,6 +249,69 @@ switch ($page) {
         }
         $body .= '</ul></details>';
         Layout::page('Paket prüfen', $body, $nav, "$self?p=updates");
+        exit;
+
+    case 'data':
+        $db = Db::get();
+        $imp = new DataImport($db);
+        $info = Db::tableExists($db, DataImport::TABLE) ? $imp->info() : null;
+        $state = Db::tableExists($db, DataImport::TABLE) ? $imp->state() : null;
+        $body = '<h2>Eröffnungsdatenbank</h2>';
+        if (!Db::tableExists($db, DataImport::TABLE)) {
+            $body .= '<p>Die Tabelle fehlt noch. Bitte zuerst das Programm-Update 0.4.0 einspielen.</p>';
+        } elseif ($info) {
+            $src = '';
+            foreach ((array) ($info['sources'] ?? []) as $label => $desc) {
+                $src .= '<tr><td>' . e((string) $label) . '</td><td>' . e(is_scalar($desc) ? (string) $desc : json_encode($desc, JSON_UNESCAPED_UNICODE)) . '</td></tr>';
+            }
+            $body .= '<table class="liste"><tr><td>Datenstand</td><td><strong>' . e((string) $info['version']) . '</strong></td></tr>'
+                . '<tr><td>Einträge</td><td>' . e(number_format((int) $info['rows'], 0, ',', '.')) . '</td></tr>'
+                . '<tr><td>Eingespielt am</td><td>' . e($fmtDate((string) $info['imported_at'])) . '</td></tr>' . $src . '</table>';
+        } else {
+            $body .= '<p>Noch keine Daten eingespielt. Die Ansicht „Eröffnungen“ zeigt dann nur die Eröffnungsnamen, aber keine Zugstatistik.</p>';
+        }
+        if ($state) {
+            $pct = $state['chunks'] ? (int) floor(100 * $state['next'] / $state['chunks']) : 0;
+            $body .= '<h2>Import läuft</h2>'
+                . '<p>' . e((string) $state['file']) . ' (Datenstand ' . e((string) $state['version']) . ')</p>'
+                . '<progress id="fortschritt" max="' . (int) $state['chunks'] . '" value="' . (int) $state['next'] . '"></progress> '
+                . '<span id="prozent">' . $pct . ' %</span>'
+                . '<p id="status" class="hinweis">Bitte dieses Fenster geöffnet lassen.</p>'
+                . '<form method="post" class="inline" onsubmit="return confirm(\'Import abbrechen?\')">' . $csrf
+                . '<input type="hidden" name="action" value="data_cancel"><button class="leise" type="submit">Abbrechen</button></form>'
+                . '<script>(function(){'
+                . 'var csrf=' . json_encode(Auth::csrfToken()) . ',bar=document.getElementById("fortschritt"),pct=document.getElementById("prozent"),st=document.getElementById("status"),fehler=0;'
+                . 'function post(a){var f=new FormData();f.append("action",a);f.append("csrf",csrf);return fetch(' . json_encode($self) . ',{method:"POST",body:f,credentials:"same-origin"}).then(function(r){return r.json().then(function(j){if(!r.ok||j.error)throw new Error(j.error||("HTTP "+r.status));return j;});});}'
+                . 'function weiter(){post("data_step").then(function(j){var s=j.state;fehler=0;bar.value=s.next;pct.textContent=Math.floor(100*s.next/s.chunks)+" %";'
+                . 'st.textContent=s.rows.toLocaleString("de-DE")+" Einträge geladen …";'
+                . 'if(s.next>=s.chunks){st.textContent="Daten werden aktiviert …";return post("data_finish").then(function(){location.href=' . json_encode("$self?p=data&fertig=1") . ';});}'
+                . 'weiter();}).catch(function(e){fehler++;if(fehler<4){st.textContent="Fehler, neuer Versuch: "+e.message;setTimeout(weiter,3000);}else{st.textContent="Import angehalten: "+e.message+" – Seite neu laden, um fortzusetzen.";}});}'
+                . 'weiter();})();</script>';
+        } else {
+            if (isset($_GET['fertig'])) {
+                $body .= '<div class="meldung ok">Import abgeschlossen. Die neuen Daten sind aktiv.</div>';
+            }
+            $rows = '';
+            foreach ((new Updater($db))->listPackages() as $p) {
+                try {
+                    $pk = Package::open(Updater::updatesDir() . '/' . $p['name']);
+                } catch (Throwable) {
+                    continue;
+                }
+                if (!$pk->isData()) {
+                    continue;
+                }
+                $rows .= '<tr><td><a href="' . e("$self?p=package&name=" . rawurlencode($p['name'])) . '">' . e($p['name']) . '</a></td>'
+                    . '<td>' . e((string) ($pk->manifest['version'] ?? '?')) . '</td>'
+                    . '<td>' . e(Http::formatBytes($p['size'])) . '</td></tr>';
+            }
+            $body .= '<h2>Datenpakete</h2>'
+                . ($rows ? '<table class="liste"><tr><th>Datei</th><th>Datenstand</th><th>Größe</th></tr>' . $rows . '</table>'
+                    : '<p>Keine Datenpakete vorhanden.</p>')
+                . '<p class="hinweis">Datenpakete werden wie Updates unter „Updates“ hochgeladen oder per FTP nach '
+                . '<code>schach/_intern/updates/</code> kopiert. Danach hier anklicken und importieren.</p>';
+        }
+        Layout::page('Daten', $body, $nav, "$self?p=data");
         exit;
 
     case 'backups':

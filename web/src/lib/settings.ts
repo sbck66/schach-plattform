@@ -8,10 +8,12 @@ export interface Settings {
   showDests: boolean;
   /** Engine-Analyse in der Analyse-Ansicht eingeschaltet */
   engineOn: boolean;
+  /** Datenbasis der Eröffnungsdatenbank */
+  explorerSource: 'meister' | 'online';
 }
 
 const KEY = 'schach.einstellungen.v1';
-const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true };
+const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true, explorerSource: 'meister' };
 
 export function loadSettings(): Settings {
   try {

@@ -1,21 +1,30 @@
 <script lang="ts">
   import Play from './components/Play.svelte';
   import Analysis from './components/Analysis.svelte';
+  import Explorer from './components/Explorer.svelte';
   import AboutDialog from './components/AboutDialog.svelte';
   import { BOARD_THEMES } from './lib/settings';
   import { settings, type Handoff } from './lib/store.svelte';
 
-  type Route = 'spielen' | 'analyse';
-  const fromHash = (): Route => (location.hash.startsWith('#/analyse') ? 'analyse' : 'spielen');
+  type Route = 'spielen' | 'analyse' | 'eroeffnungen';
+  const fromHash = (): Route =>
+    location.hash.startsWith('#/analyse') ? 'analyse' : location.hash.startsWith('#/eroeffnungen') ? 'eroeffnungen' : 'spielen';
+  const TITLES: Record<Route, string> = {
+    spielen: 'Schach – gegen den Computer spielen',
+    analyse: 'Schach – Partie analysieren',
+    eroeffnungen: 'Schach – Eröffnungsdatenbank',
+  };
 
   let route = $state<Route>(fromHash());
   let showAbout = $state(false);
   let incoming = $state.raw<Handoff | undefined>();
   let analysisVisited = $state(fromHash() === 'analyse');
+  let explorerVisited = $state(fromHash() === 'eroeffnungen');
 
   $effect(() => {
     if (route === 'analyse') analysisVisited = true;
-    document.title = route === 'analyse' ? 'Schach – Partie analysieren' : 'Schach – gegen den Computer spielen';
+    if (route === 'eroeffnungen') explorerVisited = true;
+    document.title = TITLES[route];
   });
 
   function onAnalyze(startFen: string, moves: string[], headers: Map<string, string>) {
@@ -34,7 +43,7 @@
     <nav aria-label="Bereiche">
       <a href="#/" class:aktiv={route === 'spielen'} aria-current={route === 'spielen' ? 'page' : undefined}>Spielen</a>
       <a href="#/analyse" class:aktiv={route === 'analyse'} aria-current={route === 'analyse' ? 'page' : undefined}>Analyse</a>
-      <span class="bald" title="Kommt in Version 0.4">Eröffnungen</span>
+      <a href="#/eroeffnungen" class:aktiv={route === 'eroeffnungen'} aria-current={route === 'eroeffnungen' ? 'page' : undefined}>Eröffnungen</a>
     </nav>
   </header>
 
@@ -44,6 +53,11 @@
   {#if analysisVisited}
     <div class="ansicht" hidden={route !== 'analyse'}>
       <Analysis active={route === 'analyse'} {incoming} onIncomingTaken={() => (incoming = undefined)} />
+    </div>
+  {/if}
+  {#if explorerVisited}
+    <div class="ansicht" hidden={route !== 'eroeffnungen'}>
+      <Explorer active={route === 'eroeffnungen'} {onAnalyze} />
     </div>
   {/if}
 

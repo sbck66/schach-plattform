@@ -105,6 +105,10 @@ final class Updater
         $this->acquireLock();
         $pkg = Package::open($this->packagePath($name));
         $from = Version::current();
+        if ($pkg->isData()) {
+            $this->releaseLock();
+            throw new \RuntimeException('Das ist ein Datenpaket. Bitte unter „Daten“ importieren.');
+        }
         if (!$pkg->validate($from)) {
             $this->releaseLock();
             throw new \RuntimeException(implode("\n", $pkg->errors));

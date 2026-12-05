@@ -133,6 +133,9 @@ final class Package
         if (($m['app'] ?? null) !== SCHACH_APP_ID) {
             $this->errors[] = 'Das Paket gehört nicht zur Schachplattform.';
         }
+        if (($m['type'] ?? null) === 'data') {
+            return $this->validateData($installed);
+        }
         if (($m['type'] ?? null) !== 'update') {
             $this->errors[] = 'Paket-Typ "' . ($m['type'] ?? '?') . '" wird von dieser Version nicht unterstützt.';
         }
@@ -165,6 +168,86 @@ final class Package
             $this->verifyHashes();
         }
         return !$this->errors;
+    }
+
+    public function isData(): bool
+    {
+        return ($this->manifest['type'] ?? null) === 'data';
+    }
+
+    /**
+     * Datenpaket (type "data"):
+     * {"format":1, "app":"schach-plattform", "type":"data", "dataset":"eroeffnungen",
+     *  "version":"2026.12", "min_version":"0.4.0", "created":"...", "rows":123,
+     *  "chunks":[{"name":"data/0001.tsv","rows":50000,"sha256":"..."}], "sources":{...}}
+     */
+    private function validateData(string $installed): bool
+    {
+        $m = $this->manifest;
+        if (($m['dataset'] ?? null) !== 'eroeffnungen') {
+            $this->errors[] = 'Unbekannter Datensatz "' . ($m['dataset'] ?? '?') . '".';
+        }
+        $min = (string) ($m['min_version'] ?? '');
+        if (!Version::isValid($min)) {
+            $this->errors[] = 'Mindestversion im Manifest ist ungültig.';
+        } elseif (Version::compare($installed, $min) < 0) {
+            $this->errors[] = "Dieses Datenpaket setzt mindestens Version $min voraus, installiert ist $installed. Bitte zuerst das Programm-Update einspielen.";
+        }
+        if (!preg_match('/^[0-9A-Za-z.\-]{1,32}$/', (string) ($m['version'] ?? ''))) {
+            $this->errors[] = 'Datenstand im Manifest ist ungültig.';
+        }
+        $chunks = $this->chunks();
+        if (!$chunks) {
+            $this->errors[] = 'Das Datenpaket enthält keine Daten.';
+        }
+        foreach ($chunks as $c) {
+            if (!preg_match('#^data/[0-9]{4,6}\.tsv$#', $c['name']) || !preg_match('/^[0-9a-f]{64}$/', $c['sha256'])) {
+                $this->errors[] = 'Ungültiger Eintrag im Datenpaket: ' . $c['name'];
+                break;
+            }
+        }
+        if (!$this->errors) {
+            $zip = new ZipArchive();
+            $zip->open($this->path, ZipArchive::RDONLY);
+            foreach ($chunks as $c) {
+                if ($zip->locateName($c['name']) === false) {
+                    $this->errors[] = 'Datei fehlt im Paket: ' . $c['name'];
+                }
+            }
+            $zip->close();
+        }
+        return !$this->errors;
+    }
+
+    /** @return list<array{name:string,rows:int,sha256:string}> */
+    public function chunks(): array
+    {
+        $out = [];
+        foreach ((array) ($this->manifest['chunks'] ?? []) as $c) {
+            if (is_array($c)) {
+                $out[] = ['name' => (string) ($c['name'] ?? ''), 'rows' => (int) ($c['rows'] ?? 0), 'sha256' => strtolower((string) ($c['sha256'] ?? ''))];
+            }
+        }
+        return $out;
+    }
+
+    /** Liest einen Datenblock und prüft seine Prüfsumme. */
+    public function readChunk(int $i): string
+    {
+        $c = $this->chunks()[$i] ?? null;
+        if ($c === null) {
+            throw new \RuntimeException("Datenblock $i fehlt.");
+        }
+        $zip = new ZipArchive();
+        if ($zip->open($this->path, ZipArchive::RDONLY) !== true) {
+            throw new \RuntimeException('Paket kann nicht geöffnet werden.');
+        }
+        $data = $zip->getFromName($c['name']);
+        $zip->close();
+        if ($data === false || !hash_equals($c['sha256'], hash('sha256', $data))) {
+            throw new \RuntimeException('Prüfsumme stimmt nicht: ' . $c['name'] . ' (Datei beschädigt oder verändert)');
+        }
+        return $data;
     }
 
     private function verifyHashes(): void
