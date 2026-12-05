@@ -14,6 +14,8 @@
   import { chooseMove } from '../lib/ai';
   import { Clock, formatClock } from '../lib/clock';
   import { levelById, timeControlById, timeControlLabel } from '../lib/levels';
+  import { loadOpenings, type Openings } from '../lib/openings';
+  import { INITIAL_FEN as START_FEN } from 'chessops/fen';
   import type { Settings } from '../lib/settings';
   import { sounds } from '../lib/sound';
   import { settings, persistSettings } from '../lib/store.svelte';
@@ -52,6 +54,17 @@
   const getAnalyst = () => (analyst ??= new Engine(ENGINE_URL, (m) => (engineError = m)));
 
   // ---------- abgeleitete Werte ----------
+  let openings = $state.raw<Openings | undefined>();
+  loadOpenings()
+    .then((o) => (openings = o))
+    .catch(() => {});
+  /** Name der gerade gespielten Eröffnung (letzte benannte Stellung der Partie). */
+  const opening = $derived.by(() => {
+    rev;
+    if (!openings || game.startFen !== START_FEN) return undefined;
+    return openings.forLine([game.startFen, ...game.plies.map((p) => p.fenAfter)]);
+  });
+
   const view = $derived.by(() => {
     rev;
     const last = game.lastPly;
@@ -331,6 +344,9 @@
         Computer · Stufe {level.id} <small>({level.name}, {level.elo})</small>
         {#if started}<small> · {timeControlLabel(tc)}</small>{/if}
       </div>
+      {#if opening}
+        <p class="eroeffnung" title={opening.nameEn}><span class="eco">{opening.eco}</span> {opening.name}</p>
+      {/if}
       <p class="status" class:ende={!!view.outcome} role="status" aria-live="polite">{status}</p>
       {#if hintText}<p class="tipp">Tipp: <strong>{hintText}</strong></p>{/if}
     </div>

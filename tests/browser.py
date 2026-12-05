@@ -155,6 +155,8 @@ def main() -> None:
         page.wait_for_timeout(1200)
         mine = page.locator(".uhr.ich strong").inner_text()
         check(mine in ("3:02", "3:01", "3:00", "2:59"), f"eigene Uhr läuft mit Inkrement ({mine})")
+        name = page.locator(".info .eroeffnung").inner_text()
+        check(len(name) > 4 and name[0] in "ABCDE", f"Eröffnung wird beim Spielen angezeigt: {name!r}")
         page.screenshot(path=out / "03-blitz.png")
         page.get_by_role("button", name="Neue Partie").click()
         check(page.locator(".kategorie .kat-name", has_text="Klassisch").count() == 1, "Kategorie Klassisch angeboten")

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.0.2
+
+- Beim Spielen gegen den Computer steht jetzt immer die gerade gespielte Eröffnung mit ECO-Code über
+  „Du bist am Zug“.
+- Kann direkt auf 0.4.0, 1.0.0 oder 1.0.1 eingespielt werden und enthält alle Neuerungen von 1.0.0 und 1.0.1.
+
 ## 1.0.1
 
 - Mehr Bedenkzeiten, geordnet nach Bullet (1 + 0, 2 + 1), Blitz (3 + 0, 3 + 2, 5 + 0, 5 + 3), Schnellschach

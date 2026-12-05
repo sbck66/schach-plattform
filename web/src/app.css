@@ -331,3 +331,16 @@ cg-board square.check {
     padding: 0.5rem 0.75rem;
   }
 }
+
+/* Eröffnungsname in der Spielansicht */
+.info .eroeffnung {
+  margin: 0.3rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+.info .eco {
+  font: 600 0.8rem ui-monospace, monospace;
+  background: var(--akzent-hell);
+  border-radius: 4px;
+  padding: 0.05rem 0.35rem;
+}
