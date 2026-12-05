@@ -1,11 +1,15 @@
 # Änderungen
 
+## 1.0.1
+
+- Mehr Bedenkzeiten, geordnet nach Bullet (1 + 0, 2 + 1), Blitz (3 + 0, 3 + 2, 5 + 0, 5 + 3), Schnellschach
+  (10 + 0, 10 + 5, 15 + 10, 25 + 10) und Klassisch (30 + 0, 30 + 20, 45 + 45, 60 + 30, 90 + 30); Uhr mit Stunden.
+- Kann direkt auf 0.4.0 oder 1.0.0 eingespielt werden und enthält alle Neuerungen von 1.0.0 (siehe unten).
+
 ## 1.0.0
 
 - Einstellungen jetzt zentral über das Zahnrad oben rechts: Figurensatz, Brettfarbe, Töne und Anzeige der
   möglichen Züge gelten für alle Bereiche.
-- Mehr Bedenkzeiten, geordnet nach Bullet (1 + 0, 2 + 1), Blitz (3 + 0, 3 + 2, 5 + 0, 5 + 3), Schnellschach
-  (10 + 0, 10 + 5, 15 + 10, 25 + 10) und Klassisch (30 + 0, 30 + 20, 45 + 45, 60 + 30, 90 + 30); Uhr mit Stunden.
 - Fünf Figurensätze zur Auswahl (Klassisch, Merida, MP-Chess, Chessnut, Fantasy), alle unter freier Lizenz.
 - Links zu Impressum und Datenschutzerklärung unten auf jeder Seite; die Adressen werden in der Verwaltung
   unter „Einstellungen“ eingetragen.

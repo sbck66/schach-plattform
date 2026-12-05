@@ -58,7 +58,7 @@
     <fieldset>
       <legend>Bedenkzeit</legend>
       {#each TIME_CATEGORIES as cat}
-        <div class="kategorie">
+        <div class="kategorie" class:ohne={cat === 'Ohne'}>
           {#if cat !== 'Ohne'}<span class="kat-name">{cat}</span>{/if}
           <div class="grid times">
             {#each TIME_CONTROLS.filter((t) => t.category === cat) as t}
@@ -123,7 +123,7 @@
     grid-template-columns: repeat(3, 1fr);
   }
   .times {
-    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .kategorie {
     display: grid;
@@ -132,8 +132,15 @@
     gap: 0.5rem;
     margin-bottom: 0.4rem;
   }
-  .kategorie:first-child {
+  .kategorie.ohne {
     grid-template-columns: 1fr;
+  }
+  .kategorie.ohne .times {
+    grid-template-columns: max-content;
+  }
+  .kategorie.ohne .opt {
+    white-space: nowrap;
+    padding-inline: 1rem;
   }
   .kat-name {
     font-size: 0.88rem;
@@ -149,6 +156,9 @@
     .kategorie {
       grid-template-columns: 1fr;
       gap: 0.2rem;
+    }
+    .times {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
   .opt {
