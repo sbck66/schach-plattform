@@ -34,12 +34,40 @@ export interface TimeControl {
   increment: number;
 }
 
-export const TIME_CONTROLS: TimeControl[] = [
-  { id: 'none', name: 'Ohne Zeitlimit', minutes: 0, increment: 0 },
-  { id: '3+2', name: 'Blitz 3 + 2', minutes: 3, increment: 2 },
-  { id: '5+0', name: 'Blitz 5 + 0', minutes: 5, increment: 0 },
-  { id: '10+0', name: 'Rapid 10 + 0', minutes: 10, increment: 0 },
-  { id: '15+10', name: 'Rapid 15 + 10', minutes: 15, increment: 10 },
+export type TimeCategory = 'Ohne' | 'Bullet' | 'Blitz' | 'Schnellschach' | 'Klassisch';
+
+const tc = (category: TimeCategory, minutes: number, increment: number): TimeControl & { category: TimeCategory } => ({
+  id: `${minutes}+${increment}`,
+  name: `${minutes} + ${increment}`,
+  category,
+  minutes,
+  increment,
+});
+
+/** Bedenkzeiten nach Kategorie (Minuten + Sekunden Gutschrift pro Zug), wie im Vereins- und Online-Schach üblich. */
+export const TIME_CONTROLS: (TimeControl & { category: TimeCategory })[] = [
+  { id: 'none', name: 'Ohne Zeitlimit', category: 'Ohne', minutes: 0, increment: 0 },
+  tc('Bullet', 1, 0),
+  tc('Bullet', 2, 1),
+  tc('Blitz', 3, 0),
+  tc('Blitz', 3, 2),
+  tc('Blitz', 5, 0),
+  tc('Blitz', 5, 3),
+  tc('Schnellschach', 10, 0),
+  tc('Schnellschach', 10, 5),
+  tc('Schnellschach', 15, 10),
+  tc('Schnellschach', 25, 10),
+  tc('Klassisch', 30, 0),
+  tc('Klassisch', 30, 20),
+  tc('Klassisch', 45, 45),
+  tc('Klassisch', 60, 30),
+  tc('Klassisch', 90, 30),
 ];
+
+export const TIME_CATEGORIES: TimeCategory[] = ['Ohne', 'Bullet', 'Blitz', 'Schnellschach', 'Klassisch'];
+
+/** Anzeigename mit Kategorie, z. B. „Klassisch 90 + 30“. */
+export const timeControlLabel = (t: TimeControl & { category?: TimeCategory }): string =>
+  t.id === 'none' ? t.name : `${t.category ?? ''} ${t.name}`.trim();
 
 export const timeControlById = (id: string): TimeControl => TIME_CONTROLS.find((t) => t.id === id) ?? TIME_CONTROLS[0];

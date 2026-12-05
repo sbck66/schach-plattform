@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { LEVELS, TIME_CONTROLS } from '../lib/levels';
+  import { LEVELS, TIME_CONTROLS, TIME_CATEGORIES } from '../lib/levels';
   import type { Settings } from '../lib/settings';
 
   interface Props {
@@ -57,14 +57,20 @@
 
     <fieldset>
       <legend>Bedenkzeit</legend>
-      <div class="grid times">
-        {#each TIME_CONTROLS as t}
-          <label class="opt" class:aktiv={time === t.id}>
-            <input type="radio" name="time" value={t.id} bind:group={time} />
-            <span class="name">{t.name}</span>
-          </label>
-        {/each}
-      </div>
+      {#each TIME_CATEGORIES as cat}
+        <div class="kategorie">
+          {#if cat !== 'Ohne'}<span class="kat-name">{cat}</span>{/if}
+          <div class="grid times">
+            {#each TIME_CONTROLS.filter((t) => t.category === cat) as t}
+              <label class="opt" class:aktiv={time === t.id}>
+                <input type="radio" name="time" value={t.id} bind:group={time} />
+                <span class="name">{t.name}</span>
+              </label>
+            {/each}
+          </div>
+        </div>
+      {/each}
+      <p class="hinweis">Minuten pro Spieler + Sekunden Gutschrift pro Zug.</p>
     </fieldset>
 
     <div class="actions">
@@ -117,7 +123,33 @@
     grid-template-columns: repeat(3, 1fr);
   }
   .times {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  }
+  .kategorie {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+  }
+  .kategorie:first-child {
+    grid-template-columns: 1fr;
+  }
+  .kat-name {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--leise);
+  }
+  .hinweis {
+    font-size: 0.8rem;
+    color: var(--leise);
+    margin: 0.2rem 0 0;
+  }
+  @media (max-width: 520px) {
+    .kategorie {
+      grid-template-columns: 1fr;
+      gap: 0.2rem;
+    }
   }
   .opt {
     display: flex;

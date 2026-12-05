@@ -13,7 +13,7 @@
   import { Engine } from '../lib/engine';
   import { chooseMove } from '../lib/ai';
   import { Clock, formatClock } from '../lib/clock';
-  import { levelById, timeControlById } from '../lib/levels';
+  import { levelById, timeControlById, timeControlLabel } from '../lib/levels';
   import type { Settings } from '../lib/settings';
   import { sounds } from '../lib/sound';
   import { settings, persistSettings } from '../lib/store.svelte';
@@ -329,7 +329,7 @@
     <div class="info">
       <div class="gegnerinfo">
         Computer · Stufe {level.id} <small>({level.name}, {level.elo})</small>
-        {#if started}<small> · {tc.name}</small>{/if}
+        {#if started}<small> · {timeControlLabel(tc)}</small>{/if}
       </div>
       <p class="status" class:ende={!!view.outcome} role="status" aria-live="polite">{status}</p>
       {#if hintText}<p class="tipp">Tipp: <strong>{hintText}</strong></p>{/if}

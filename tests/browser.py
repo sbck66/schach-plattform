@@ -148,7 +148,7 @@ def main() -> None:
         check(page.locator(".cg-wrap.orientation-black:visible").count() == 1, "Brett aus Sicht von Schwarz, KI zieht zuerst")
 
         print("Uhr")
-        new_game(page, 1, "Weiß", "Blitz 3 + 2")
+        new_game(page, 1, "Weiß", "3 + 2")
         check(page.locator(".uhr").count() == 2, "zwei Uhren sichtbar")
         click_move(page, "e2", "e4")
         wait_plies(page, 2)
@@ -156,6 +156,12 @@ def main() -> None:
         mine = page.locator(".uhr.ich strong").inner_text()
         check(mine in ("3:02", "3:01", "3:00", "2:59"), f"eigene Uhr läuft mit Inkrement ({mine})")
         page.screenshot(path=out / "03-blitz.png")
+        page.get_by_role("button", name="Neue Partie").click()
+        check(page.locator(".kategorie .kat-name", has_text="Klassisch").count() == 1, "Kategorie Klassisch angeboten")
+        page.screenshot(path=out / "03b-bedenkzeiten.png")
+        new_game(page, 1, "Weiß", "90 + 30")
+        page.wait_for_timeout(300)
+        check(page.locator(".uhr.ich strong").inner_text() == "1:30:00", "Klassisch 90 + 30: Uhr zeigt 1:30:00")
 
         print("Schachmatt erkennen (Schäfermatt gegen Stufe 1 ist zufällig – daher Aufgabe testen)")
         page.once("dialog", lambda d: d.accept())

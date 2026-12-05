@@ -43,6 +43,7 @@ describe('Clock', () => {
     expect(c.flagged(70000)).toBe('black');
     expect(formatClock(57000)).toBe('0:57');
     expect(formatClock(9400)).toBe('0:09.4');
+    expect(formatClock(90 * 60000)).toBe('1:30:00');
   });
 });
 

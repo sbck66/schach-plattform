@@ -61,5 +61,8 @@ export const formatClock = (ms: number): string => {
   if (ms < 10000 && ms > 0) {
     return `0:0${Math.floor(ms / 1000)}.${Math.floor((ms % 1000) / 100)}`;
   }
+  if (s >= 3600) {
+    return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
