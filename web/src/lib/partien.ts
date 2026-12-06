@@ -1,25 +1,26 @@
 /**
  * Gespeicherte Partien auf dem Server (api/partien.php).
  */
-import { INITIAL_FEN } from "chessops/fen";
-import type { Openings } from "./openings";
-import type { AnalysisTree } from "./tree";
+import { INITIAL_FEN } from 'chessops/fen';
+import type { Openings } from './openings';
+import type { AnalysisTree } from './tree';
 
-export type Art = "spiel" | "analyse" | "import";
-export type Ergebnis = "1-0" | "0-1" | "1/2-1/2" | "*";
+/** sammlung = ganze PGN-Datei, z. B. ein Turnier (zuege = Anzahl der Partien) */
+export type Art = 'spiel' | 'analyse' | 'import' | 'sammlung';
+export type Ergebnis = '1-0' | '0-1' | '1/2-1/2' | '*';
 
 /** Stand einer laufenden Computerpartie, damit sie fortgesetzt werden kann. */
 export interface SpielStand {
   startFen: string;
   moves: string[];
-  playerColor: "white" | "black";
+  playerColor: 'white' | 'black';
   level: number;
   time: string;
   /** Restzeiten in ms (0 = ohne Uhr) */
   clockWhite: number;
   clockBlack: number;
   /** Ende der Partie, falls vorbei */
-  outcome?: { winner?: "white" | "black"; reason: string };
+  outcome?: { winner?: 'white' | 'black'; reason: string };
 }
 
 export interface PartieKopf {
@@ -66,9 +67,8 @@ export interface Speicherdaten {
   stand?: SpielStand | null;
 }
 
-const api = () => new URL("api/partien.php", document.baseURI);
-const csrf = () =>
-  document.querySelector<HTMLMetaElement>('meta[name="csrf"]')?.content ?? "";
+const api = () => new URL('api/partien.php', document.baseURI);
+const csrf = () => document.querySelector<HTMLMetaElement>('meta[name="csrf"]')?.content ?? '';
 
 export class ApiError extends Error {
   constructor(
@@ -86,46 +86,30 @@ async function answer<T>(r: Response): Promise<T> {
   } catch {
     throw new ApiError(`Server antwortet mit ${r.status}`, r.status);
   }
-  if (r.status === 401)
-    throw new ApiError(
-      "Du bist abgemeldet. Bitte die Seite neu laden und wieder anmelden.",
-      401,
-    );
-  if (!r.ok || j.error)
-    throw new ApiError(j.error ?? `Server antwortet mit ${r.status}`, r.status);
+  if (r.status === 401) throw new ApiError('Du bist abgemeldet. Bitte die Seite neu laden und wieder anmelden.', 401);
+  if (!r.ok || j.error) throw new ApiError(j.error ?? `Server antwortet mit ${r.status}`, r.status);
   return j;
 }
 
-async function get<T>(
-  params: Record<string, string | number | undefined>,
-): Promise<T> {
+async function get<T>(params: Record<string, string | number | undefined>): Promise<T> {
   const url = api();
-  for (const [k, v] of Object.entries(params))
-    if (v !== undefined && v !== "") url.searchParams.set(k, String(v));
-  return answer<T>(
-    await fetch(url, { credentials: "same-origin", cache: "no-store" }),
-  );
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') url.searchParams.set(k, String(v));
+  return answer<T>(await fetch(url, { credentials: 'same-origin', cache: 'no-store' }));
 }
 
 async function post<T>(body: Record<string, unknown>): Promise<T> {
   const r = await fetch(api(), {
-    method: "POST",
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
     body: JSON.stringify(body),
   });
   return answer<T>(r);
 }
 
-export const liste = (f: {
-  q?: string;
-  art?: string;
-  ergebnis?: string;
-  laufend?: boolean;
-  seite?: number;
-}) =>
+export const liste = (f: { q?: string; art?: string; ergebnis?: string; laufend?: boolean; seite?: number }) =>
   get<Liste>({
-    aktion: "liste",
+    aktion: 'liste',
     q: f.q,
     art: f.art,
     ergebnis: f.ergebnis,
@@ -133,58 +117,52 @@ export const liste = (f: {
     seite: f.seite,
   });
 
-export const laden = async (id: number) =>
-  (await get<{ partie: Partie }>({ aktion: "laden", id })).partie;
+export const laden = async (id: number) => (await get<{ partie: Partie }>({ aktion: 'laden', id })).partie;
 
-export const speichern = (d: Speicherdaten) =>
-  post<{ id: number; partie: Partie }>({ aktion: "speichern", ...d });
+export const speichern = (d: Speicherdaten) => post<{ id: number; partie: Partie }>({ aktion: 'speichern', ...d });
 
-export const umbenennen = (id: number, titel: string) =>
-  post<{ ok: true }>({ aktion: "umbenennen", id, titel });
+export const umbenennen = (id: number, titel: string) => post<{ ok: true }>({ aktion: 'umbenennen', id, titel });
 
-export const loeschen = (ids: number[]) =>
-  post<{ geloescht: number }>({ aktion: "loeschen", ids });
+export const loeschen = (ids: number[]) => post<{ geloescht: number }>({ aktion: 'loeschen', ids });
 
-export const importieren = (partien: Speicherdaten[]) =>
-  post<{ importiert: number }>({ aktion: "import", partien });
+export const loeschenFilter = (filter: { q?: string; art?: string; ergebnis?: string; laufend?: boolean }) =>
+  post<{ geloescht: number }>({ aktion: 'loeschen_filter', filter });
+
+export const importieren = (partien: Speicherdaten[]) => post<{ importiert: number }>({ aktion: 'import', partien });
 
 export function exportUrl(ids: number[] = []): string {
   const url = api();
-  url.searchParams.set("aktion", "export");
-  if (ids.length) url.searchParams.set("ids", ids.join(","));
+  url.searchParams.set('aktion', 'export');
+  if (ids.length) url.searchParams.set('ids', ids.join(','));
   return url.href;
 }
 
 // ---------- Metadaten aus PGN-Kopf und Baum ----------
 
-const clean = (v: string | undefined) =>
-  v && v !== "?" && !/^\?+$/.test(v) ? v.trim() : "";
+const clean = (v: string | undefined) => (v && v !== '?' && !/^\?+$/.test(v) ? v.trim() : '');
 
 /** PGN-Datum „2024.05.17“ (auch mit ??) als ISO-Datum oder null. */
 export function isoDate(pgnDate: string | undefined): string | null {
-  const m = /^(\d{4})\.(\d{2})\.(\d{2})$/.exec(pgnDate ?? "");
+  const m = /^(\d{4})\.(\d{2})\.(\d{2})$/.exec(pgnDate ?? '');
   return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
 }
 
 export const pgnDate = (d = new Date()) =>
-  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
 
 export function resultOf(h: Map<string, string>): Ergebnis {
-  const r = h.get("Result");
-  return r === "1-0" || r === "0-1" || r === "1/2-1/2" ? r : "*";
+  const r = h.get('Result');
+  return r === '1-0' || r === '0-1' || r === '1/2-1/2' ? r : '*';
 }
 
 /** Vorschlag für einen Titel: „Anna – Bernd“ oder „Analyse vom 06.12.2026“. */
-export function suggestTitle(
-  h: Map<string, string>,
-  art: Art = "analyse",
-): string {
-  const w = clean(h.get("White"));
-  const b = clean(h.get("Black"));
-  if (w || b) return `${w || "?"} – ${b || "?"}`;
+export function suggestTitle(h: Map<string, string>, art: Art = 'analyse'): string {
+  const w = clean(h.get('White'));
+  const b = clean(h.get('Black'));
+  if (w || b) return `${w || '?'} – ${b || '?'}`;
   const d = new Date();
-  const de = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
-  return (art === "spiel" ? "Partie vom " : "Analyse vom ") + de;
+  const de = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+  return (art === 'spiel' ? 'Partie vom ' : 'Analyse vom ') + de;
 }
 
 /** Speicherdaten aus Baum und Kopfzeilen (Eröffnung über die Hauptvariante). */
@@ -192,28 +170,45 @@ export function metaFromTree(
   tree: AnalysisTree,
   headers: Map<string, string>,
   openings: Openings | undefined,
-): Pick<
-  Speicherdaten,
-  "weiss" | "schwarz" | "ergebnis" | "eco" | "eroeffnung" | "datum" | "zuege"
-> {
+): Pick<Speicherdaten, 'weiss' | 'schwarz' | 'ergebnis' | 'eco' | 'eroeffnung' | 'datum' | 'zuege'> {
   const fens = [tree.root.fen];
   let n = tree.root;
   while (n.children.length) {
     n = n.children[0];
     fens.push(n.fen);
   }
-  const op =
-    tree.root.fen === INITIAL_FEN && openings
-      ? openings.forLine(fens)
-      : undefined;
-  const ecoHeader = clean(headers.get("ECO"));
+  const op = tree.root.fen === INITIAL_FEN && openings ? openings.forLine(fens) : undefined;
+  const ecoHeader = clean(headers.get('ECO'));
   return {
-    weiss: clean(headers.get("White")),
-    schwarz: clean(headers.get("Black")),
+    weiss: clean(headers.get('White')),
+    schwarz: clean(headers.get('Black')),
     ergebnis: resultOf(headers),
-    eco: op?.eco ?? (/^[A-E]\d\d$/.test(ecoHeader) ? ecoHeader : ""),
-    eroeffnung: op?.name ?? clean(headers.get("Opening")),
-    datum: isoDate(headers.get("Date")),
+    eco: op?.eco ?? (/^[A-E]\d\d$/.test(ecoHeader) ? ecoHeader : ''),
+    eroeffnung: op?.name ?? clean(headers.get('Opening')),
+    datum: isoDate(headers.get('Date')),
     zuege: Math.ceil((fens.length - 1) / 2),
+  };
+}
+
+/** Speicherdaten für eine ganze PGN-Datei (Turnier) als ein Eintrag. */
+export function sammlungDaten(pgn: string, headers: Map<string, string>[], fileName = ''): Speicherdaten {
+  const events = [...new Set(headers.map((h) => clean(h.get('Event'))).filter(Boolean))];
+  const dates = headers
+    .map((h) => isoDate(h.get('Date')))
+    .filter((d): d is string => !!d)
+    .sort();
+  const year = dates[0]?.slice(0, 4);
+  const base = events.length === 1 ? events[0] : fileName.replace(/\.(pgn|txt)$/i, '') || 'PGN-Sammlung';
+  return {
+    art: 'sammlung',
+    titel: year && !base.includes(year) ? `${base} ${year}` : base,
+    weiss: '',
+    schwarz: '',
+    ergebnis: '*',
+    eco: '',
+    eroeffnung: '',
+    datum: dates[0] ?? null,
+    zuege: headers.length,
+    pgn,
   };
 }

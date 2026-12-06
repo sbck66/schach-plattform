@@ -8,9 +8,11 @@ defined('SCHACH') || exit;
 /** Gespeicherte Partien und Analysebretter (Tabelle partie). */
 final class Partien
 {
-    public const ARTEN = ['spiel', 'analyse', 'import'];
+    /** sammlung = ganze PGN-Datei (z. B. ein Turnier); zuege enthält dann die Anzahl der Partien. */
+    public const ARTEN = ['spiel', 'analyse', 'import', 'sammlung'];
     public const ERGEBNISSE = ['1-0', '0-1', '1/2-1/2', '*'];
     public const MAX_PGN = 2 * 1024 * 1024;
+    public const MAX_SAMMLUNG = 12 * 1024 * 1024;
     public const MAX_STAND = 65535;
     public const SEITE = 50;
     private const LISTE = 'id, art, titel, weiss, schwarz, ergebnis, eco, eroeffnung, datum, zuege, laufend, erstellt, geaendert';
@@ -24,6 +26,30 @@ final class Partien
      * @return array{partien:list<array<string,mixed>>,gesamt:int,seite:int,proSeite:int}
      */
     public function liste(array $f): array
+    {
+        [$sqlWhere, $args] = self::filter($f);
+        $st = $this->db->prepare('SELECT COUNT(*) FROM partie' . $sqlWhere);
+        $st->execute($args);
+        $total = (int) $st->fetchColumn();
+        $page = max(0, (int) ($f['seite'] ?? 0));
+        $st = $this->db->prepare('SELECT ' . self::LISTE . ' FROM partie' . $sqlWhere
+            . ' ORDER BY geaendert DESC, id DESC LIMIT ' . self::SEITE . ' OFFSET ' . ($page * self::SEITE));
+        $st->execute($args);
+        $rows = array_map([self::class, 'typed'], $st->fetchAll(\PDO::FETCH_ASSOC));
+        return ['partien' => $rows, 'gesamt' => $total, 'seite' => $page, 'proSeite' => self::SEITE];
+    }
+
+    /** Löscht alle Partien, die zum Filter passen (wie in der Liste). */
+    public function loeschenFilter(array $f): int
+    {
+        [$sqlWhere, $args] = self::filter($f);
+        $st = $this->db->prepare('DELETE FROM partie' . $sqlWhere);
+        $st->execute($args);
+        return $st->rowCount();
+    }
+
+    /** @return array{0:string,1:list<mixed>} */
+    private static function filter(array $f): array
     {
         $where = [];
         $args = [];
@@ -46,16 +72,7 @@ final class Partien
         if (!empty($f['laufend'])) {
             $where[] = 'laufend = 1';
         }
-        $sqlWhere = $where ? ' WHERE ' . implode(' AND ', $where) : '';
-        $st = $this->db->prepare('SELECT COUNT(*) FROM partie' . $sqlWhere);
-        $st->execute($args);
-        $total = (int) $st->fetchColumn();
-        $page = max(0, (int) ($f['seite'] ?? 0));
-        $st = $this->db->prepare('SELECT ' . self::LISTE . ' FROM partie' . $sqlWhere
-            . ' ORDER BY geaendert DESC, id DESC LIMIT ' . self::SEITE . ' OFFSET ' . ($page * self::SEITE));
-        $st->execute($args);
-        $rows = array_map([self::class, 'typed'], $st->fetchAll(\PDO::FETCH_ASSOC));
-        return ['partien' => $rows, 'gesamt' => $total, 'seite' => $page, 'proSeite' => self::SEITE];
+        return [$where ? ' WHERE ' . implode(' AND ', $where) : '', $args];
     }
 
     /** @return array<string,mixed>|null */
@@ -179,8 +196,9 @@ final class Partien
         if (trim($pgn) === '') {
             throw new \InvalidArgumentException('Die Partie ist leer.');
         }
-        if (strlen($pgn) > self::MAX_PGN || !mb_check_encoding($pgn, 'UTF-8')) {
-            throw new \InvalidArgumentException('Die PGN ist zu groß (höchstens 2 MB) oder kein gültiger Text.');
+        $max = $art === 'sammlung' ? self::MAX_SAMMLUNG : self::MAX_PGN;
+        if (strlen($pgn) > $max || !mb_check_encoding($pgn, 'UTF-8')) {
+            throw new \InvalidArgumentException('Die PGN ist zu groß (höchstens ' . ($max >> 20) . ' MB) oder kein gültiger Text.');
         }
         $stand = null;
         if (isset($d['stand']) && $d['stand'] !== null) {

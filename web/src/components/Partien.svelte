@@ -3,17 +3,18 @@
   import { loadOpenings, type Openings } from '../lib/openings';
   import {
     exportUrl,
-    importieren,
     laden,
     liste,
     loeschen,
+    loeschenFilter,
+    sammlungDaten,
+    speichern,
     metaFromTree,
     suggestTitle,
     umbenennen,
     type Liste,
     type Partie,
     type PartieKopf,
-    type Speicherdaten,
   } from '../lib/partien';
 
   interface Props {
@@ -25,7 +26,7 @@
   }
   let { active, onOpen, onResume }: Props = $props();
 
-  const ART_LABEL: Record<string, string> = { spiel: 'Gegen Computer', analyse: 'Analyse', import: 'Importiert' };
+  const ART_LABEL: Record<string, string> = { spiel: 'Gegen Computer', analyse: 'Analyse', import: 'Importiert', sammlung: 'Sammlung' };
   const ERGEBNIS_LABEL: Record<string, string> = { '1-0': '1–0', '0-1': '0–1', '1/2-1/2': '½–½', '*': '–' };
 
   let q = $state('');
@@ -150,33 +151,31 @@
     }
     importBusy = 'Datei wird gelesen …';
     try {
-      const raw = parsePgnGames(normalizeGermanPgn(await readPgnFile(file)));
+      const text = normalizeGermanPgn(await readPgnFile(file));
+      const raw = parsePgnGames(text);
       if (!raw.length) throw new Error('In der Datei wurde keine Partie gefunden.');
-      if (raw.length > 20000) throw new Error(`Die Datei enthält ${raw.length} Partien; höchstens 20.000 auf einmal.`);
-      let done = 0;
-      const batch: Speicherdaten[] = [];
-      const flush = async () => {
-        if (!batch.length) return;
-        await importieren(batch.splice(0));
-        importBusy = `${done} von ${raw.length} Partien importiert …`;
-      };
-      for (const g of raw) {
-        const loaded = AnalysisTree.fromPgnGame(g);
-        const pgn = loaded.tree.toPgn(loaded.headers);
+      if (raw.length === 1) {
+        // Einzelne Partie: normaler Eintrag mit Spielern und Eröffnung
+        const loaded = AnalysisTree.fromPgnGame(raw[0]);
         const title = suggestTitle(loaded.headers, 'analyse');
         const ev = loaded.headers.get('Event');
-        batch.push({
+        await speichern({
           art: 'import',
           titel: ev && ev !== '?' && !/^\?+$/.test(ev) ? `${title} (${ev})` : title,
-          pgn,
+          pgn: loaded.tree.toPgn(loaded.headers),
           ...metaFromTree(loaded.tree, loaded.headers, openings),
         });
-        done++;
-        if (batch.length >= 200) await flush();
+        info = `1 Partie aus „${file.name}“ importiert.`;
+        art = '';
+      } else {
+        // Ganze Datei (z. B. Turnier): ein Eintrag, in der Analyse mit Partieauswahl
+        importBusy = `${raw.length} Partien werden als Sammlung gespeichert …`;
+        const d = sammlungDaten(text, raw.map((g) => g.headers), file.name);
+        await speichern(d);
+        info = `„${d.titel}“ mit ${raw.length} Partien als Sammlung gespeichert.`;
+        art = '';
       }
-      await flush();
-      info = `${done} ${done === 1 ? 'Partie' : 'Partien'} aus „${file.name}“ importiert.`;
-      art = 'import';
+      q = '';
       seite = 0;
       await refresh();
     } catch (e) {
@@ -184,6 +183,24 @@
       await refresh();
     } finally {
       importBusy = '';
+    }
+  }
+
+  const filtered = $derived(!!(q || art || ergebnis || nurLaufend));
+  async function removeAll() {
+    if (!data?.gesamt) return;
+    const msg = filtered
+      ? `Alle ${data.gesamt} Partien, die zum Filter passen, endgültig löschen?`
+      : `Wirklich ALLE ${data.gesamt} gespeicherten Partien endgültig löschen?`;
+    if (!confirm(msg)) return;
+    try {
+      const r = await loeschenFilter({ q, art, ergebnis, laufend: nurLaufend });
+      info = `${r.geloescht} ${r.geloescht === 1 ? 'Partie' : 'Partien'} gelöscht.`;
+      selected = new Set();
+      seite = 0;
+      await refresh();
+    } catch (e) {
+      error = (e as Error).message;
     }
   }
 
@@ -208,6 +225,7 @@
       <option value="">Alle Arten</option>
       <option value="spiel">Gegen Computer</option>
       <option value="analyse">Analysen</option>
+      <option value="sammlung">Sammlungen</option>
       <option value="import">Importiert</option>
     </select>
     <select bind:value={ergebnis} onchange={filterChanged} aria-label="Ergebnis">
@@ -231,6 +249,9 @@
         <a class="knopf" href={exportUrl([...selected])} download>Auswahl als PGN</a>
         <button onclick={() => remove([...selected])}>Auswahl löschen</button>
       {/if}
+      {#if data.gesamt > 1}
+        <button class="rechts" onclick={removeAll}>{filtered ? `Alle ${data.gesamt} Treffer löschen` : 'Alle löschen'}</button>
+      {/if}
     </div>
     <div class="tabelle">
       <table>
@@ -253,13 +274,13 @@
               <td>
                 <button class="titel" onclick={() => open(p)} title="In der Analyse öffnen">{p.titel || '(ohne Titel)'}</button>
                 <div class="art">
-                  {ART_LABEL[p.art] ?? p.art}{#if p.laufend}<span class="laeuft"> · läuft</span>{/if}
+                  {ART_LABEL[p.art] ?? p.art}{#if p.art === 'sammlung'} · {p.zuege} Partien{/if}{#if p.laufend}<span class="laeuft"> · läuft</span>{/if}
                 </div>
               </td>
-              <td class="breit-nur">{p.weiss || '?'} – {p.schwarz || '?'}</td>
-              <td>{ERGEBNIS_LABEL[p.ergebnis] ?? p.ergebnis}</td>
+              <td class="breit-nur">{#if p.art !== 'sammlung'}{p.weiss || '?'} – {p.schwarz || '?'}{/if}</td>
+              <td>{p.art === 'sammlung' ? '' : (ERGEBNIS_LABEL[p.ergebnis] ?? p.ergebnis)}</td>
               <td class="breit-nur">{#if p.eco}<span class="eco">{p.eco}</span> {/if}{p.eroeffnung}</td>
-              <td class="zahl">{p.zuege}</td>
+              <td class="zahl">{p.art === 'sammlung' ? '' : p.zuege}</td>
               <td class="breit-nur datum">{fmtDate(p.geaendert)}</td>
               <td class="knoepfe-zeile">
                 {#if p.laufend}<button class="haupt" onclick={() => resume(p)}>Fortsetzen</button>{/if}
@@ -352,6 +373,9 @@
     margin-bottom: 0.5rem;
     color: var(--leise);
     font-size: 0.92rem;
+  }
+  .auswahl .rechts {
+    margin-left: auto;
   }
   .auswahl button,
   .auswahl .knopf {

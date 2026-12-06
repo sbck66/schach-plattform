@@ -18,7 +18,7 @@
   import { sounds } from '../lib/sound';
   import { settings, persistSettings, type Handoff } from '../lib/store.svelte';
   import { loadOpenings, type Openings } from '../lib/openings';
-  import { metaFromTree, speichern as speichereServer, suggestTitle, type Art } from '../lib/partien';
+  import { laden, metaFromTree, sammlungDaten, speichern as speichereServer, suggestTitle, type Art } from '../lib/partien';
 
   interface Props {
     active: boolean;
@@ -59,7 +59,11 @@
     art: Art;
     /** PGN beim letzten Speichern (für die Anzeige „ungespeichert“) */
     savedPgn: string;
+    /** Bei einer Sammlung: gewählte Partie */
+    index?: number;
   }
+  /** Zuletzt geladene PGN-Datei mit mehreren Partien (zum Speichern als Sammlung) */
+  let source = $state.raw<{ text: string; name: string } | undefined>();
   let doc = $state<Doc | undefined>();
   let changes = $state(0);
   let saveDialog = $state<{ asNew: boolean; titel: string } | undefined>();
@@ -259,7 +263,7 @@
     save();
   }
 
-  function loadPgn(text: string) {
+  function loadPgn(text: string, name = '', sammlung?: Doc) {
     importError = '';
     warnings = [];
     let parsed: RawPgnGame[];
@@ -273,20 +277,43 @@
       importError = 'In diesem Text wurde keine Partie gefunden. Erwartet wird PGN, z. B. „1. e4 e5 2. Sf3 …“.';
       return;
     }
-    if (parsed.length > 2000) {
-      warnings = [`Die Datei enthält ${parsed.length} Partien; angezeigt werden die ersten 2000.`];
-      parsed = parsed.slice(0, 2000);
+    if (parsed.length > 5000) {
+      warnings = [`Die Datei enthält ${parsed.length} Partien; angezeigt werden die ersten 5000.`];
+      parsed = parsed.slice(0, 5000);
     }
     games = parsed;
-    selectGame(0);
+    source = parsed.length > 1 && !sammlung ? { text, name } : undefined;
+    doc = sammlung;
+    selectGame(Math.min(sammlung?.index ?? 0, parsed.length - 1));
     showImport = false;
   }
 
   function selectGame(i: number) {
     gameIndex = i;
     const loaded = AnalysisTree.fromPgnGame(games[i]);
-    warnings = loaded.warnings;
-    setTree(loaded.tree, loaded.headers);
+    const w = warnings.filter((x) => x.startsWith('Die Datei enthält'));
+    // Innerhalb einer gespeicherten Sammlung bleibt sie das geöffnete Dokument
+    const keep = doc?.art === 'sammlung' ? { ...doc, index: i, savedPgn: loaded.tree.toPgn(loaded.headers) } : undefined;
+    setTree(loaded.tree, loaded.headers, false, keep);
+    warnings = [...w, ...loaded.warnings];
+  }
+
+  /** Ganze geladene Datei (z. B. Turnier) als einen Eintrag in „Meine Partien“ speichern. */
+  async function saveCollection() {
+    if (!source || games.length < 2) return;
+    saveBusy = true;
+    try {
+      const r = await speichereServer(sammlungDaten(source.text, games.map((g) => g.headers), source.name));
+      doc = { id: r.id, titel: r.partie.titel, art: 'sammlung', index: gameIndex, savedPgn: tree.toPgn(headers) };
+      persistDoc();
+      source = undefined;
+      copied = `Sammlung „${r.partie.titel}“ mit ${games.length} Partien gespeichert.`;
+      setTimeout(() => (copied = ''), 3500);
+    } catch (e) {
+      copied = 'Speichern fehlgeschlagen: ' + (e as Error).message;
+    } finally {
+      saveBusy = false;
+    }
   }
 
   function importText() {
@@ -302,7 +329,7 @@
     }
     const text = await readPgnFile(file);
     pgnText = text.length < 200000 ? text : '';
-    loadPgn(normalizeGermanPgn(text));
+    loadPgn(normalizeGermanPgn(text), file.name);
     (e.target as HTMLInputElement).value = '';
   }
 
@@ -355,7 +382,7 @@
       void saveToServer(doc.titel, false);
       return;
     }
-    const base = doc ? (doc.art === 'analyse' ? doc.titel + ' (Kopie)' : 'Analyse: ' + doc.titel) : suggestTitle(headers, 'analyse');
+    const base = !doc || doc.art === 'sammlung' ? suggestTitle(headers, 'analyse') : doc.art === 'analyse' ? doc.titel + ' (Kopie)' : 'Analyse: ' + doc.titel;
     saveDialog = { asNew, titel: base };
   }
 
@@ -420,6 +447,17 @@
         }
         const d = localStorage.getItem(DOC_KEY);
         if (d) doc = JSON.parse(d) as Doc;
+        // Bei einer Sammlung die Partieauswahl vom Server wiederherstellen
+        if (doc?.art === 'sammlung') {
+          const want = doc;
+          laden(want.id)
+            .then((p) => {
+              if (doc !== want) return;
+              games = parsePgnGames(p.pgn).slice(0, 5000);
+              gameIndex = Math.min(want.index ?? 0, games.length - 1);
+            })
+            .catch(() => {});
+        }
       }
     } catch {
       /* gespeicherte Analyse unlesbar – leeres Brett */
@@ -427,7 +465,11 @@
   });
 
   $effect(() => {
-    if (incoming) {
+    if (incoming?.doc?.art === 'sammlung' && incoming.pgn) {
+      warnings = [];
+      loadPgn(incoming.pgn, '', { ...incoming.doc, savedPgn: '', index: 0 });
+      onIncomingTaken();
+    } else if (incoming) {
       games = [];
       warnings = [];
       const loaded = incoming.pgn ? AnalysisTree.fromPgn(incoming.pgn)[0] : undefined;
@@ -493,7 +535,7 @@
   <aside class="panel">
     <div class="dokument">
       <span class="dok-titel" title={doc ? 'Gespeichert in „Meine Partien“' : 'Noch nicht gespeichert'}>
-        {doc ? doc.titel : 'Neues Analysebrett'}{#if dirty}<span class="ungespeichert" title="Ungespeicherte Änderungen"> •</span>{/if}
+        {doc ? doc.titel : 'Neues Analysebrett'}{#if doc?.art === 'sammlung'}<span class="leise"> · Sammlung</span>{/if}{#if dirty}<span class="ungespeichert" title="Ungespeicherte Änderungen"> •</span>{/if}
       </span>
       <span class="dok-knoepfe">
         <button onclick={() => saveClick(false)} disabled={saveBusy} title="In „Meine Partien“ speichern">Speichern</button>
@@ -522,6 +564,9 @@
           {/each}
         </select>
       </label>
+      {#if source && doc?.art !== 'sammlung'}
+        <button class="sammlung-speichern" onclick={saveCollection} disabled={saveBusy}>Alle {games.length} Partien als Sammlung speichern</button>
+      {/if}
     {/if}
 
     {#each warnings as w}<p class="warnung">{w}</p>{/each}
@@ -719,6 +764,11 @@
     background: var(--akzent-hell);
     border-radius: 4px;
     padding: 0.05rem 0.35rem;
+  }
+  .sammlung-speichern {
+    font-size: 0.85rem;
+    padding: 0.3rem 0.6rem;
+    justify-self: start;
   }
   .partiewahl {
     display: grid;

@@ -10,7 +10,7 @@ require __DIR__ . '/../_intern/app/bootstrap.php';
  *   GET  api/partien.php?aktion=liste&q=&art=&ergebnis=&laufend=1&seite=0
  *   GET  api/partien.php?aktion=laden&id=…
  *   GET  api/partien.php?aktion=export[&ids=1,2,3]      -> PGN-Datei
- *   POST (JSON, Kopfzeile X-CSRF-Token) {"aktion":"speichern"|"umbenennen"|"loeschen"|"import", …}
+ *   POST (JSON, Kopfzeile X-CSRF-Token) {"aktion":"speichern"|"umbenennen"|"loeschen"|"loeschen_filter"|"import", …}
  */
 
 if (!Config::exists()) {
@@ -57,7 +57,12 @@ try {
     if (!Auth::checkCsrf()) {
         Http::json(['error' => 'Die Sitzung ist abgelaufen. Bitte die Seite neu laden.', 'login' => true], 403);
     }
-    $in = json_decode((string) file_get_contents('php://input'), true);
+    $raw = (string) file_get_contents('php://input');
+    if ($raw === '' && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        Http::json(['error' => 'Die Datei ist zu groß für den Server (Limit '
+            . Http::formatBytes(Http::iniBytes('post_max_size')) . ').'], 413);
+    }
+    $in = json_decode($raw, true);
     if (!is_array($in)) {
         Http::json(['error' => 'Ungültige Anfrage.'], 400);
     }
@@ -70,6 +75,14 @@ try {
             Http::json(['ok' => true]);
         case 'loeschen':
             Http::json(['geloescht' => $p->loeschen(array_values((array) ($in['ids'] ?? [])))]);
+        case 'loeschen_filter':
+            $f = (array) ($in['filter'] ?? []);
+            Http::json(['geloescht' => $p->loeschenFilter([
+                'q' => (string) ($f['q'] ?? ''),
+                'art' => (string) ($f['art'] ?? ''),
+                'ergebnis' => (string) ($f['ergebnis'] ?? ''),
+                'laufend' => !empty($f['laufend']),
+            ])]);
         case 'import':
             $list = $in['partien'] ?? null;
             if (!is_array($list) || count($list) > 500) {

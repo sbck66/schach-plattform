@@ -1,5 +1,15 @@
 # Änderungen
 
+## 2.1.1
+
+- Eine PGN-Datei mit mehreren Partien (z. B. ein ganzes Turnier) wird beim Import in „Meine Partien“ jetzt
+  **ein** Eintrag vom Typ „Sammlung“ statt vieler Einzelpartien. Beim Öffnen zeigt die Analyse wie gewohnt
+  die Auswahl „Partie 37 von 44“.
+- In der Analyse geladene Dateien mit mehreren Partien lassen sich mit „Alle … Partien als Sammlung speichern“
+  ablegen. Ein einzelnes Analysebrett speicherst du weiter mit „Speichern“.
+- „Meine Partien“: Knopf „Alle … Treffer löschen“ löscht alles, was zum Filter passt. So lassen sich z. B. die
+  bisher einzeln importierten Partien (Filter „Importiert“) auf einmal entfernen.
+
 ## 2.1.0
 
 - Neuer Bereich **Meine Partien**: alle gespeicherten Partien und Analysebretter mit Suche (Titel, Spieler,

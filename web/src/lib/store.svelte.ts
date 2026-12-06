@@ -17,7 +17,7 @@ export interface Handoff {
   headers: Map<string, string>;
   /** Gespeicherte Partie aus „Meine Partien“ (PGN mit Varianten) */
   pgn?: string;
-  doc?: { id: number; titel: string; art: 'spiel' | 'analyse' | 'import' };
+  doc?: { id: number; titel: string; art: 'spiel' | 'analyse' | 'import' | 'sammlung' };
 }
 
 export const handoff: { game?: Handoff } = {};
