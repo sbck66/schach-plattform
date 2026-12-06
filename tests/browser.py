@@ -342,13 +342,12 @@ def main() -> None:
         page.goto(a.base + "/?p=home")
         check(page.evaluate("document.documentElement.dataset.theme") == "dunkel", "Verwaltung folgt dem Modus")
         page.screenshot(path=out / "15-verwaltung-dunkel.png")
-        page.goto(a.base + "/#/")
+        page.goto(a.base + "/#/analyse")
+        page.wait_for_selector("main.analyse:visible")
         page.locator("header button.zahnrad[aria-label=Einstellungen]").click()
         page.get_by_role("radio", name="Automatisch").click()
         check(page.evaluate("document.documentElement.dataset.theme") is None and bg() == light_bg, "Automatisch folgt dem System (hier hell)")
         page.keyboard.press("Escape")
-        if page.locator("#ng-title").count():
-            page.keyboard.press("Escape")
 
         print("Verwaltung im Menü")
         page.locator("header nav a", has_text="Verwaltung").click()
