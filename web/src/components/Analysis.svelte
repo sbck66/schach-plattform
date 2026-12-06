@@ -535,7 +535,7 @@
   <aside class="panel">
     <div class="dokument">
       <span class="dok-titel" title={doc ? 'Gespeichert in „Meine Partien“' : 'Noch nicht gespeichert'}>
-        {doc ? doc.titel : 'Neues Analysebrett'}{#if doc?.art === 'sammlung'}<span class="leise"> · Sammlung</span>{/if}{#if dirty}<span class="ungespeichert" title="Ungespeicherte Änderungen"> •</span>{/if}
+        {doc ? doc.titel : 'Neues Analysebrett'}{#if doc?.art === 'sammlung'}<span class="leise">{' · Sammlung'}</span>{/if}{#if dirty}<span class="ungespeichert" title="Ungespeicherte Änderungen"> •</span>{/if}
       </span>
       <span class="dok-knoepfe">
         <button onclick={() => saveClick(false)} disabled={saveBusy} title="In „Meine Partien“ speichern">Speichern</button>

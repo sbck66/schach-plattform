@@ -274,7 +274,7 @@
               <td>
                 <button class="titel" onclick={() => open(p)} title="In der Analyse öffnen">{p.titel || '(ohne Titel)'}</button>
                 <div class="art">
-                  {ART_LABEL[p.art] ?? p.art}{#if p.art === 'sammlung'} · {p.zuege} Partien{/if}{#if p.laufend}<span class="laeuft"> · läuft</span>{/if}
+                  {(ART_LABEL[p.art] ?? p.art) + (p.art === 'sammlung' ? ` · ${p.zuege} Partien` : '')}{#if p.laufend}<span class="laeuft">{' · läuft'}</span>{/if}
                 </div>
               </td>
               <td class="breit-nur">{#if p.art !== 'sammlung'}{p.weiss || '?'} – {p.schwarz || '?'}{/if}</td>
