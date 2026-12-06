@@ -214,7 +214,7 @@ def main() -> None:
         page.reload()
         page.wait_for_selector("main.analyse")
         page.get_by_role("button", name="Partie laden (PGN / FEN)").click()
-        page.locator("textarea").fill(PGN_DE)
+        page.get_by_role("textbox", name="PGN einfügen").fill(PGN_DE)
         page.get_by_role("button", name="PGN laden").click()
         page.wait_for_timeout(300)
         moves = page.locator(".baum .zug").all_inner_texts()
@@ -410,7 +410,13 @@ def main() -> None:
               "Bemerkung und Zeichen erscheinen in der Notation")
         page.locator(".zeichen button", has_text="!?").click()
         page.locator(".zeichen button", has_text="!!").click()
-        check(page.locator(".analyse .baum .zug", has_text="e5!!").count() == 1, "Zeichen umgeschaltet")
+        check(page.locator(".analyse .baum .zug", has_text="e5!!").count() == 1
+              and page.locator(".zeichen button[aria-pressed=true]").inner_text() == "!!", "Zeichen umgeschaltet")
+        page.locator(".analyse .baum .zug", has_text="e4").first.click()
+        check(page.locator(".bemerkung textarea").input_value() == "" and page.locator(".zeichen button[aria-pressed=true]").count() == 0,
+              "anderer Zug: eigenes, leeres Feld")
+        page.locator(".analyse .baum .zug", has_text="e5").first.click()
+        check(page.locator(".bemerkung textarea").input_value() == "Mein Kommentar (mit Klammern)", "Bemerkung wieder im Feld")
         page.screenshot(path=out / "14-bemerkung.png")
         page.keyboard.press("Control+s")
         page.wait_for_timeout(800)

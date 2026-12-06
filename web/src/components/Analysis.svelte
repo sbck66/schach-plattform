@@ -255,6 +255,12 @@
     6: 'Zweifelhafter Zug',
   };
 
+  /** Bemerkung und Zeichen des gewählten Zugs (rev, weil der Knoten dasselbe Objekt bleibt) */
+  const bem = $derived.by(() => {
+    rev;
+    return { text: current.comments.join(' '), nags: [...current.nags] };
+  });
+
   function toggleNag(n: number) {
     const had = current.nags.includes(n);
     // Nur ein Zugzeichen (!, ? …) pro Zug; Stellungsbewertungen bleiben erhalten.
@@ -665,8 +671,8 @@
         <div class="zeichen" role="group" aria-label="Zeichen zum Zug">
           {#each MOVE_NAGS as n}
             <button
-              class:aktiv={current.nags.includes(n)}
-              aria-pressed={current.nags.includes(n)}
+              class:aktiv={bem.nags.includes(n)}
+              aria-pressed={bem.nags.includes(n)}
               title={NAG_TITLES[n]}
               onclick={() => toggleNag(n)}>{NAG_SYMBOLS[n]}</button
             >
@@ -677,7 +683,7 @@
         rows="2"
         placeholder={current === tree.root ? 'Bemerkung zur Partie (vor dem ersten Zug)' : 'Bemerkung zu diesem Zug'}
         aria-label={current === tree.root ? 'Bemerkung zur Partie' : 'Bemerkung zum Zug ' + (current.san ?? '')}
-        value={current.comments.join(' ')}
+        value={bem.text}
         oninput={(e) => setComment((e.currentTarget as HTMLTextAreaElement).value)}
       ></textarea>
     </div>
