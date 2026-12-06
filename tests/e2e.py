@@ -173,7 +173,7 @@ def main() -> None:
     check(st == 401 and json.loads(body).get("login") is True, "Eröffnungs-Schnittstelle verlangt Anmeldung")
     check(c.get("/api/status.php")[0] == 401, "Status-Schnittstelle verlangt Anmeldung")
     st, html, url = c.get("/admin/")
-    check(url.endswith("/?p=home") and "Diese Schachplattform ist privat" in html, "alte Adresse /admin/ leitet weiter")
+    check(url.endswith("/?p=home&von=admin") and "Diese Schachplattform ist privat" in html, "alte Adresse /admin/ leitet weiter")
     st, html, _ = c.post("/", {"action": "upload"})
     check("Diese Schachplattform ist privat" in html, "Formulare der Verwaltung ohne Anmeldung wirkungslos")
 

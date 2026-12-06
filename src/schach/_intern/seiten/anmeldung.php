@@ -42,6 +42,8 @@ Layout::$mainClass = 'anmelden';
 Layout::page('Anmelden',
     ($error ? '<div class="meldung fehler">' . e($error) . '</div>' : '')
     . ($notice ? '<div class="meldung ok">' . e($notice) . '</div>' : '')
+    . (isset($_GET['von']) ? '<div class="meldung ok">Die Verwaltung ist seit Version 2.0 Teil der Plattform. '
+        . 'Nach dem Anmelden findest du sie oben im Menü unter „Verwaltung“.</div>' : '')
     . '<p class="hinweis">Diese Schachplattform ist privat.</p>'
     . '<form method="post" action="' . e(Http::basePath()) . '" class="formular">' . Auth::csrfField()
     . '<input type="hidden" name="action" value="login">'
