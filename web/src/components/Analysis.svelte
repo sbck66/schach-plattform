@@ -8,6 +8,7 @@
   import type { DrawShape } from 'chessground/draw';
 
   import Board from './Board.svelte';
+  import CapturedPieces from './CapturedPieces.svelte';
   import EvalBar from './EvalBar.svelte';
   import PromotionDialog from './PromotionDialog.svelte';
   import { AnalysisTree, gameTitle, notationTokens, parsePgnGames, positionFromFen, validateFen, type RawPgnGame, type TreeNode } from '../lib/tree';
@@ -473,6 +474,8 @@
         {/if}
       {/if}
     </div>
+
+    <CapturedPieces fen={view.fen} />
 
     <div class="notation baum" bind:this={notationEl} aria-label="Notation">
       {#if view.tokens.length === 0}

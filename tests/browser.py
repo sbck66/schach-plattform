@@ -228,6 +228,10 @@ def main() -> None:
         check(bar == ev, "Bewertungsleiste zeigt denselben Wert")
         page.screenshot(path=out / "07-analyse.png")
 
+        page.keyboard.press("End")
+        page.wait_for_timeout(200)
+        check(page.locator(".analyse .geschlagen").count() == 1, "Kachel mit geschlagenen Figuren in der Analyse")
+
         print("Varianten bearbeiten")
         page.keyboard.press("ArrowUp")
         click_move(page, "d2", "d4")

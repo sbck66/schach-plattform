@@ -7,6 +7,7 @@
   import type { DrawShape } from 'chessground/draw';
 
   import Board from './Board.svelte';
+  import CapturedPieces from './CapturedPieces.svelte';
   import NewGameDialog from './NewGameDialog.svelte';
   import PromotionDialog from './PromotionDialog.svelte';
   import { Game, germanSan, outcomeText, type Ply } from '../lib/game';
@@ -350,6 +351,8 @@
       <p class="status" class:ende={!!view.outcome} role="status" aria-live="polite">{status}</p>
       {#if hintText}<p class="tipp">Tipp: <strong>{hintText}</strong></p>{/if}
     </div>
+
+    <CapturedPieces fen={view.fen} />
 
     <div class="notation" bind:this={movesEl} aria-label="Notation">
       {#if view.rows.length === 0}

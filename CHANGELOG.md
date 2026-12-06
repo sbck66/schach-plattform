@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.0.3
+
+- Neue Kachel über der Zugnotation (Spielen und Analyse): links die geschlagenen weißen, rechts die geschlagenen
+  schwarzen Steine und Figuren, dazu der Materialvorteil (z. B. „+3“) auf der Seite, die vorn liegt.
+- Kann direkt auf 0.4.0 oder jede 1.0.x eingespielt werden und enthält alle Neuerungen seit 0.4.0.
+
 ## 1.0.2
 
 - Beim Spielen gegen den Computer steht jetzt immer die gerade gespielte Eröffnung mit ECO-Code über
