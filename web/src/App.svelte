@@ -19,13 +19,9 @@
   let route = $state<Route>(fromHash());
   let showAbout = $state(false);
   let showSettings = $state(false);
-  let links = $state<{ impressum?: string; datenschutz?: string }>({});
-
-  // Impressum- und Datenschutz-Links stellt der Betreiber in der Verwaltung ein.
-  fetch(new URL('api/status.php', document.baseURI))
-    .then((r) => r.json())
-    .then((j: { links?: { impressum?: string; datenschutz?: string } }) => (links = j.links ?? {}))
-    .catch(() => {});
+  // Verwaltung und Abmelden liefert index.php (PHP) aus, nicht die App.
+  const adminHref = new URL('./?p=home', document.baseURI).href;
+  const logoutHref = new URL('./?p=abmelden', document.baseURI).href;
 
   // Figurensatz: zusätzliches Stylesheet, das die Standardfiguren überschreibt.
   $effect(() => {
@@ -70,8 +66,10 @@
       <a href="#/" class:aktiv={route === 'spielen'} aria-current={route === 'spielen' ? 'page' : undefined}>Spielen</a>
       <a href="#/analyse" class:aktiv={route === 'analyse'} aria-current={route === 'analyse' ? 'page' : undefined}>Analyse</a>
       <a href="#/eroeffnungen" class:aktiv={route === 'eroeffnungen'} aria-current={route === 'eroeffnungen' ? 'page' : undefined}>Eröffnungen</a>
+      <a href={adminHref}>Verwaltung</a>
     </nav>
     <button class="zahnrad" onclick={() => (showSettings = true)} title="Einstellungen" aria-label="Einstellungen">⚙</button>
+    <a class="abmelden" href={logoutHref}>Abmelden</a>
   </header>
 
   <div class="ansicht" hidden={route !== 'spielen'}>
@@ -90,13 +88,11 @@
 
   <footer>
     <button class="link" onclick={() => (showAbout = true)}>Über diese Seite</button>
-    {#if links.impressum}<a href={links.impressum}>Impressum</a>{/if}
-    {#if links.datenschutz}<a href={links.datenschutz}>Datenschutz</a>{/if}
   </footer>
 </div>
 
 {#if showAbout}
-  <AboutDialog onClose={() => (showAbout = false)} {links} />
+  <AboutDialog onClose={() => (showAbout = false)} />
 {/if}
 {#if showSettings}
   <SettingsDialog onClose={() => (showSettings = false)} />

@@ -14,6 +14,16 @@ final class Http
             || (strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
     }
 
+    /** URL-Pfad des Plattform-Ordners mit Schrägstrich am Ende, z. B. "/schach/". */
+    public static function basePath(): string
+    {
+        $dir = str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php')));
+        if (preg_match('#/(api|admin|install)$#', $dir)) {
+            $dir = dirname($dir);
+        }
+        return rtrim($dir, '/') . '/';
+    }
+
     /** Leitet auf HTTPS um, wenn die Installation das verlangt. */
     public static function requireHttps(bool $force): void
     {

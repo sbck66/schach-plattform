@@ -14,7 +14,7 @@ require __DIR__ . '/../_intern/app/bootstrap.php';
 if (Config::exists()) {
     http_response_code(403);
     Layout::page('Bereits installiert', '<p>Die Schachplattform ist bereits eingerichtet. Der Installer ist deshalb gesperrt.</p>'
-        . '<p><a class="knopf" href="../admin/">Zum Admin-Bereich</a></p>');
+        . '<p><a class="knopf" href="../">Zur Anmeldung</a></p>');
     exit;
 }
 
@@ -73,9 +73,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Datenbankname und Benutzer sind Pflichtfelder.';
     }
     if (mb_strlen($pw1) < 10) {
-        $errors[] = 'Das Admin-Passwort muss mindestens 10 Zeichen lang sein.';
+        $errors[] = 'Das Passwort muss mindestens 10 Zeichen lang sein.';
     } elseif ($pw1 !== $pw2) {
-        $errors[] = 'Die beiden Admin-Passwörter stimmen nicht überein.';
+        $errors[] = 'Die beiden Passwörter stimmen nicht überein.';
     }
 
     if (!$errors) {
@@ -105,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     '<div class="meldung ok">Die Datenbank ist eingerichtet und die Konfiguration gespeichert.</div>'
                     . '<p>Der Installer ist ab jetzt gesperrt. Du kannst den Ordner <code>install</code> zusätzlich per FTP löschen; '
                     . 'nötig ist das nicht.</p>'
-                    . '<p><a class="knopf" href="../admin/">Weiter zum Admin-Bereich</a></p>');
+                    . '<p><a class="knopf" href="../">Weiter zur Anmeldung</a></p>');
                 exit;
             }
         } catch (\PDOException $e) {
@@ -138,7 +138,7 @@ fetch('../_intern/VERSION', {cache: 'no-store'}).then(function (r) {
 });
 </script>
 
-<h2>2. Datenbank und Admin-Zugang</h2>
+<h2>2. Datenbank und Zugang</h2>
 <?php foreach ($errors as $err): ?><div class="meldung fehler"><?= e($err) ?></div><?php endforeach; ?>
 <form method="post" class="formular" autocomplete="off">
     <?= Auth::csrfField() ?>
@@ -152,7 +152,7 @@ fetch('../_intern/VERSION', {cache: 'no-store'}).then(function (r) {
         <label class="haken"><input type="checkbox" name="db_not_empty_ok" value="1"> Datenbank enthält schon andere Tabellen – trotzdem verwenden</label>
     </fieldset>
     <fieldset>
-        <legend>Admin-Passwort für die Verwaltung</legend>
+        <legend>Dein Passwort für die Plattform</legend>
         <label>Passwort (mindestens 10 Zeichen)<input name="admin_pw" type="password" minlength="10" required autocomplete="new-password"></label>
         <label>Passwort wiederholen<input name="admin_pw2" type="password" minlength="10" required autocomplete="new-password"></label>
     </fieldset>

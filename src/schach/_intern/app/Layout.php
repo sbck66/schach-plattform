@@ -5,37 +5,52 @@ namespace Schach;
 
 defined('SCHACH') || exit;
 
-/** Einfaches HTML-Gerüst für Installer und Admin-Bereich. */
+/** Einfaches HTML-Gerüst für Installer, Anmeldung und Verwaltung. */
 final class Layout
 {
-    /** @param array<string,string> $nav Link => Titel */
+    /** Zeigt oben das Menü der App (Spielen, Analyse, …), sobald man angemeldet ist. */
+    public static bool $appNav = false;
+    /** Zusätzliche CSS-Klasse für <main>, z. B. „anmelden“. */
+    public static string $mainClass = '';
+
+    /** @param array<string,string> $nav Link => Titel (Unterpunkte der Verwaltung) */
     public static function page(string $title, string $body, array $nav = [], string $active = ''): void
     {
         header('Content-Type: text/html; charset=utf-8');
         header("Content-Security-Policy: frame-ancestors 'none'");
         header('Cache-Control: no-store');
-        $links = '';
+        header('X-Robots-Tag: noindex, nofollow');
+        $base = Http::basePath();
+        $top = '';
+        if (self::$appNav) {
+            $items = [
+                $base . '#/' => 'Spielen',
+                $base . '#/analyse' => 'Analyse',
+                $base . '#/eroeffnungen' => 'Eröffnungen',
+                $base . '?p=home' => 'Verwaltung',
+            ];
+            foreach ($items as $href => $label) {
+                $cls = $label === 'Verwaltung' ? ' class="aktiv" aria-current="page"' : '';
+                $top .= '<a href="' . e($href) . '"' . $cls . '>' . e($label) . '</a>';
+            }
+            $top = '<nav aria-label="Bereiche">' . $top . '</nav>'
+                . '<a class="abmelden" href="' . e($base . '?p=abmelden') . '">Abmelden</a>';
+        }
+        $sub = '';
         foreach ($nav as $href => $label) {
             $cls = $href === $active ? ' class="aktiv"' : '';
-            $links .= '<a href="' . e($href) . '"' . $cls . '>' . e($label) . '</a>';
+            $sub .= '<a href="' . e($href) . '"' . $cls . '>' . e($label) . '</a>';
         }
         $flash = self::takeFlash();
         echo '<!doctype html><html lang="de"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
             . '<meta name="robots" content="noindex,nofollow">'
-            . '<title>' . e($title) . ' – Schach-Verwaltung</title>'
-            . '<link rel="stylesheet" href="' . e(self::assetBase()) . 'admin.css?v=' . e(Version::current()) . '">'
-            . '</head><body><header><div class="logo">&#9822; Schach-Verwaltung</div><nav>' . $links . '</nav></header>'
-            . '<main><h1>' . e($title) . '</h1>' . $flash . $body . '</main>'
+            . '<title>' . e($title) . ' – Schach</title>'
+            . '<link rel="stylesheet" href="' . e($base) . 'verwaltung.css?v=' . e(Version::current()) . '">'
+            . '</head><body><header><a class="logo" href="' . e($base) . '">&#9822; Schach</a>' . $top . '</header>'
+            . ($sub !== '' ? '<nav class="unter" aria-label="Verwaltung">' . $sub . '</nav>' : '')
+            . '<main' . (self::$mainClass !== '' ? ' class="' . e(self::$mainClass) . '"' : '') . '><h1>' . e($title) . '</h1>' . $flash . $body . '</main>'
             . '<footer>Version ' . e(Version::current()) . '</footer></body></html>';
-    }
-
-    /** Pfad zum gemeinsamen Stylesheet (liegt in /admin). */
-    private static function assetBase(): string
-    {
-        $script = $_SERVER['SCRIPT_NAME'] ?? '/admin/index.php';
-        $base = rtrim(dirname(dirname($script)), '/');
-        return $base . '/admin/';
     }
 
     public static function flash(string $type, string $msg): void

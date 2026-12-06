@@ -156,6 +156,13 @@ header .zahnrad {
 header .zahnrad:hover {
   color: #fff;
 }
+header .abmelden {
+  color: #ccc;
+  text-decoration: none;
+}
+header .abmelden:hover {
+  color: #fff;
+}
 .panel {
   min-width: 0;
   display: flex;

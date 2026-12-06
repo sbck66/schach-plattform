@@ -41,6 +41,7 @@ final class Maintenance
             . '<style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f4f1ea;color:#222}'
             . 'main{text-align:center;padding:2rem}h1{font-size:1.6rem}</style></head><body><main>'
             . '<h1>&#9822; Kurze Wartungspause</h1><p>Die Schachplattform wird gerade aktualisiert. Bitte in einer Minute neu laden.</p>'
+            . '<p><small>Den Wartungsmodus schaltest du in der <a href="' . e(Http::basePath() . '?p=home') . '">Verwaltung</a> aus.</small></p>'
             . '</main></body></html>';
     }
 }

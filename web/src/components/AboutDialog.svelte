@@ -2,24 +2,20 @@
   import { PIECE_SETS } from '../lib/settings';
   interface Props {
     onClose: () => void;
-    links?: { impressum?: string; datenschutz?: string };
   }
-  let { onClose, links = {} }: Props = $props();
-  const source = new URL('quelltext/schach-plattform-quelltext.zip', document.baseURI).href;
+  let { onClose }: Props = $props();
+  const source = new URL('./?p=quelltext', document.baseURI).href;
   const version = __APP_VERSION__;
 </script>
 
 <div class="overlay" role="presentation" onclick={onClose}>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="about-title" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onClose()}>
     <h2 id="about-title">Über diese Seite</h2>
-    <p>Schach gegen den Computer, Partieanalyse und Eröffnungsdatenbank – direkt im Browser, ohne Anmeldung. Version {version}.</p>
-    <h3>Datenschutz</h3>
+    <p>Deine private Schachplattform: Schach gegen den Computer, Partieanalyse und Eröffnungsdatenbank. Version {version}.</p>
+    <h3>Privat</h3>
     <p>
-      Partien und Analysen werden ausschließlich in deinem Browser berechnet; geladene PGN-Dateien werden nicht
-      hochgeladen. Es werden keine Cookies gesetzt, keine Tracker oder externen Dienste geladen. Deine Einstellungen und
-      die zuletzt bearbeitete Analyse speichert nur dein Browser. Für die Eröffnungsdatenbank fragt dein Browser die
-      Zugstatistik der gezeigten Stellung bei diesem Server ab; dabei wird nur die Stellung übertragen und nichts über
-      dich gespeichert (abgesehen von den üblichen Zugriffsprotokollen des Webhosters).
+      Die Plattform ist nur nach Anmeldung erreichbar. Die Engine rechnet in deinem Browser. Es werden keine Tracker
+      oder externen Dienste geladen. Cookies gibt es nur für die Anmeldung.
     </p>
     <h3>Datenquellen</h3>
     <ul>
@@ -41,13 +37,6 @@
       Diese Seite steht als Ganzes unter der GPL-3.0. Den vollständigen Quelltext dieser Version gibt es
       <a href={source} download>hier zum Herunterladen</a>.
     </p>
-    {#if links.impressum || links.datenschutz}
-      <p>
-        {#if links.impressum}<a href={links.impressum}>Impressum</a>{/if}
-        {#if links.impressum && links.datenschutz} · {/if}
-        {#if links.datenschutz}<a href={links.datenschutz}>Datenschutzerklärung</a>{/if}
-      </p>
-    {/if}
     <div class="actions"><button class="haupt" onclick={onClose}>Schließen</button></div>
   </div>
 </div>

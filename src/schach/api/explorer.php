@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use Schach\{Config, DataImport, Db, Http, Maintenance};
+use Schach\{Auth, Config, DataImport, Db, Http, Maintenance};
 
 require __DIR__ . '/../_intern/app/bootstrap.php';
 
@@ -10,6 +10,11 @@ require __DIR__ . '/../_intern/app/bootstrap.php';
  *   GET api/explorer.php?fen=<FEN>&quelle=meister|online
  * Antwort: {"moves":[{"uci":"e2e4","white":..,"draws":..,"black":..,"elo":..}], "total":.., "daten":"2026.12"}
  */
+
+if (!Config::exists()) {
+    Http::json(['error' => 'Nicht installiert.'], 503);
+}
+Auth::requireApi();
 
 $fen = trim((string) ($_GET['fen'] ?? ''));
 $quelle = (string) ($_GET['quelle'] ?? 'online');
@@ -51,4 +56,4 @@ try {
     Http::json(['moves' => [], 'total' => 0, 'daten' => null]);
 }
 
-Http::json(['moves' => $moves, 'total' => $total, 'daten' => $info['version'] ?? null], 200, 'public, max-age=3600');
+Http::json(['moves' => $moves, 'total' => $total, 'daten' => $info['version'] ?? null], 200, 'private, max-age=3600');

@@ -1,5 +1,17 @@
 # Änderungen
 
+## 2.0.0
+
+- Die Plattform ist jetzt privat: Ohne Anmeldung ist nur noch die Anmeldeseite zu sehen. Spielen, Analyse,
+  Eröffnungsdatenbank, Verwaltung, Schnittstellen und Quelltext gibt es nur nach Anmeldung mit deinem Passwort.
+- „Angemeldet bleiben (30 Tage)“ auf der Anmeldeseite. Unter Verwaltung → Anmeldung siehst du, auf wie vielen
+  Geräten das aktiv ist, und kannst dich überall abmelden. Ein neues Passwort meldet alle anderen Geräte ab.
+- Brett und Verwaltung sind zusammengeführt: ein gemeinsames Menü mit Spielen, Analyse, Eröffnungen,
+  Verwaltung und Abmelden. Die alte Adresse /schach/admin/ leitet nur noch weiter.
+- Die Links zu Impressum und Datenschutz und die Einstellung dafür sind entfallen.
+- Suchmaschinen werden angewiesen, nichts von der Plattform aufzunehmen.
+- Nach dem Einspielen musst du dich einmal neu anmelden.
+
 ## 1.0.3
 
 - Neue Kachel über der Zugnotation (Spielen und Analyse): links die geschlagenen weißen, rechts die geschlagenen

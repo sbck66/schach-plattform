@@ -26,7 +26,8 @@ export async function fetchMoves(fen: string, source: Source, signal?: AbortSign
   const url = new URL('api/explorer.php', document.baseURI);
   url.searchParams.set('fen', fen.split(' ').slice(0, 4).join(' '));
   url.searchParams.set('quelle', source);
-  const r = await fetch(url, { signal });
+  const r = await fetch(url, { signal, credentials: 'same-origin' });
+  if (r.status === 401) throw new Error('Du bist abgemeldet. Bitte die Seite neu laden und wieder anmelden.');
   if (!r.ok) throw new Error(`Server antwortet mit ${r.status}`);
   const j = (await r.json()) as ExplorerResult;
   if (cache.size > 500) cache.clear();
