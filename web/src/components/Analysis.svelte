@@ -11,7 +11,7 @@
   import CapturedPieces from './CapturedPieces.svelte';
   import EvalBar from './EvalBar.svelte';
   import PromotionDialog from './PromotionDialog.svelte';
-  import { AnalysisTree, gameTitle, normalizeGermanPgn, notationTokens, parsePgnGames, readPgnFile, positionFromFen, validateFen, type RawPgnGame, type TreeNode } from '../lib/tree';
+  import { AnalysisTree, NAG_SYMBOLS, gameTitle, normalizeGermanPgn, notationTokens, parsePgnGames, readPgnFile, positionFromFen, validateFen, type RawPgnGame, type TreeNode } from '../lib/tree';
   import { germanSan } from '../lib/game';
   import { Engine } from '../lib/engine';
   import { Analyzer, formatEval, MAX_DEPTH, type Evaluation } from '../lib/analyzer';
@@ -242,6 +242,34 @@
       save();
       rev++;
     }
+  }
+
+  // ---------- Bemerkungen und Zeichen ----------
+  const MOVE_NAGS = [1, 2, 3, 4, 5, 6];
+  const NAG_TITLES: Record<number, string> = {
+    1: 'Guter Zug',
+    2: 'Fehler',
+    3: 'Sehr guter Zug',
+    4: 'Grober Fehler',
+    5: 'Interessanter Zug',
+    6: 'Zweifelhafter Zug',
+  };
+
+  function toggleNag(n: number) {
+    const had = current.nags.includes(n);
+    // Nur ein Zugzeichen (!, ? …) pro Zug; Stellungsbewertungen bleiben erhalten.
+    current.nags = current.nags.filter((x) => !MOVE_NAGS.includes(x));
+    if (!had) current.nags.unshift(n);
+    rev++;
+    save();
+  }
+
+  function setComment(text: string) {
+    // „}“ würde den PGN-Kommentar beenden
+    const t = text.replace(/[{}]/g, (c) => (c === '{' ? '(' : ')'));
+    current.comments = t.trim() ? [t] : [];
+    rev++;
+    save();
   }
 
   function promoteCurrent() {
@@ -632,6 +660,28 @@
       <button onclick={flip} title="Brett drehen (Taste F)" aria-label="Brett drehen">⇅</button>
     </div>
 
+    <div class="bemerkung" aria-label="Bemerkung">
+      {#if current !== tree.root}
+        <div class="zeichen" role="group" aria-label="Zeichen zum Zug">
+          {#each MOVE_NAGS as n}
+            <button
+              class:aktiv={current.nags.includes(n)}
+              aria-pressed={current.nags.includes(n)}
+              title={NAG_TITLES[n]}
+              onclick={() => toggleNag(n)}>{NAG_SYMBOLS[n]}</button
+            >
+          {/each}
+        </div>
+      {/if}
+      <textarea
+        rows="2"
+        placeholder={current === tree.root ? 'Bemerkung zur Partie (vor dem ersten Zug)' : 'Bemerkung zu diesem Zug'}
+        aria-label={current === tree.root ? 'Bemerkung zur Partie' : 'Bemerkung zum Zug ' + (current.san ?? '')}
+        value={current.comments.join(' ')}
+        oninput={(e) => setComment((e.currentTarget as HTMLTextAreaElement).value)}
+      ></textarea>
+    </div>
+
     {#if current !== tree.root}
       <div class="variante">
         {#if !tree.isMainline(current)}
@@ -879,6 +929,36 @@
   .navi button {
     font-size: 1.1rem;
     padding: 0.45rem 0;
+  }
+  .bemerkung {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .bemerkung textarea {
+    width: 100%;
+    resize: vertical;
+    font: inherit;
+    font-size: 0.92rem;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--rand);
+    border-radius: 6px;
+    background: var(--feld);
+    color: var(--text);
+  }
+  .zeichen {
+    display: flex;
+    gap: 0.3rem;
+    flex-wrap: wrap;
+  }
+  .zeichen button {
+    min-width: 2.4rem;
+    padding: 0.25rem 0.5rem;
+    font-weight: 700;
+  }
+  .zeichen button.aktiv {
+    background: var(--akzent);
+    border-color: var(--akzent);
+    color: #fff;
   }
   .variante {
     display: flex;

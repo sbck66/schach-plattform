@@ -96,3 +96,23 @@ describe('Partieliste', () => {
     expect(gameTitle(new Map([['White', '?'], ['Date', '2024.??.??']]), 4)).toBe('5. Weiß – Schwarz (2024)');
   });
 });
+
+describe('eigene Bemerkungen', () => {
+  it('Kommentar und Zeichen bleiben beim Speichern als PGN erhalten', () => {
+    const t = AnalysisTree.fromMoves('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', ['e2e4', 'e7e5', 'g1f3']);
+    const e5 = t.root.children[0].children[0];
+    e5.comments = ['Solide Antwort, mit Umlauten: äöü'];
+    e5.nags = [5];
+    t.root.comments = ['Trainingspartie'];
+    const pgn = t.toPgn(new Map([['White', 'Sven']]));
+    expect(pgn).toContain('{ Solide Antwort, mit Umlauten: äöü }');
+    expect(pgn).toContain('$5');
+    const back = AnalysisTree.fromPgn(pgn)[0].tree;
+    const e5b = back.root.children[0].children[0];
+    expect(e5b.comments.join(' ')).toBe('Solide Antwort, mit Umlauten: äöü');
+    expect(e5b.nags).toEqual([5]);
+    expect(back.root.comments).toEqual(['Trainingspartie']);
+    const toks = notationTokens(back);
+    expect(toks.some((x) => x.kind === 'move' && x.label === 'e5!?')).toBe(true);
+  });
+});

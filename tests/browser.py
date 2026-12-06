@@ -401,6 +401,20 @@ def main() -> None:
         page.keyboard.press("Control+s")
         page.wait_for_timeout(800)
         check(page.locator(".dok-titel").inner_text().strip() == doc_title, "Strg+S überschreibt ohne Nachfrage")
+        page.locator(".analyse .baum .zug", has_text="e5").first.click()
+        page.locator(".zeichen button", has_text="!?").click()
+        page.locator(".bemerkung textarea").fill("Mein Kommentar {mit Klammern}")
+        page.wait_for_timeout(200)
+        check(page.locator(".analyse .baum .zug", has_text="e5!?").count() == 1
+              and "Mein Kommentar (mit Klammern)" in page.locator(".analyse .baum .kommentar").inner_text(),
+              "Bemerkung und Zeichen erscheinen in der Notation")
+        page.locator(".zeichen button", has_text="!?").click()
+        page.locator(".zeichen button", has_text="!!").click()
+        check(page.locator(".analyse .baum .zug", has_text="e5!!").count() == 1, "Zeichen umgeschaltet")
+        page.screenshot(path=out / "14-bemerkung.png")
+        page.keyboard.press("Control+s")
+        page.wait_for_timeout(800)
+        check(page.locator(".dok-titel").inner_text().strip() == doc_title, "Bemerkung gespeichert")
         page.get_by_role("button", name="Neues Brett").click()
         page.goto(a.base + "/#/partien")
         page.fill("main.partien input[type=search]", doc_title)
@@ -409,8 +423,9 @@ def main() -> None:
         page.locator("main.partien button.titel").first.click()
         page.wait_for_selector("main.analyse:visible")
         page.wait_for_timeout(300)
-        check(page.locator(".dok-titel").inner_text().strip() == doc_title and page.locator(".analyse .baum .zug").count() == 3,
-              "gespeichertes Analysebrett geöffnet")
+        check(page.locator(".dok-titel").inner_text().strip() == doc_title and page.locator(".analyse .baum .zug").count() == 3
+              and "Mein Kommentar" in page.locator(".analyse .baum").inner_text() and "e5!!" in page.locator(".analyse .baum").inner_text(),
+              "gespeichertes Analysebrett mit Bemerkung geöffnet")
 
         print("PGN-Import in Meine Partien")
         pgn_file = out / "import.pgn"

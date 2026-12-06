@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.1
+
+- Analyse: eigene **Bemerkungen** zu jedem Zug. Zug in der Notation anklicken, Text ins Feld unter der
+  Notation schreiben; er erscheint sofort kursiv in der Notation. Ohne gewählten Zug (ganz am Anfang) ist es
+  eine Bemerkung zur ganzen Partie.
+- Zeichen **!, ?, !!, ??, !?, ?!** per Knopf setzen; erneutes Klicken nimmt das Zeichen wieder weg.
+- Bemerkungen und Zeichen werden mit „Speichern“ in „Meine Partien“ abgelegt und sind im PGN-Export enthalten.
 ## 2.3.0
 
 - Neuer Bereich **Mensch gegen Mensch** im Menü:
