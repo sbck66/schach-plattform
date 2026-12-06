@@ -135,14 +135,15 @@
 
   const shapes = $derived.by((): DrawShape[] => {
     const e = evaluation;
-    if (!settings.engineOn || !e || e.fen !== current.fen || !e.pv[0]) return [];
+    // Ausgeblendete Ansicht: keine Pfeile (chessground würde mit Brettgröße 0 rechnen)
+    if (!active || !settings.engineOn || hidden || !e || e.fen !== current.fen || !e.pv[0]) return [];
     return [{ orig: e.pv[0].slice(0, 2) as Key, dest: e.pv[0].slice(2, 4) as Key, brush: 'paleBlue' }];
   });
 
   // ---------- Engine ----------
   $effect(() => {
     const fen = current.fen;
-    if (!active || !settings.engineOn || view.end) {
+    if (!active || !settings.engineOn || hidden || view.end) {
       analyzer.stop();
       engine?.stop();
       if (view.end) evaluation = undefined;
@@ -162,6 +163,7 @@
   // ---------- Navigation ----------
   function goto(n: TreeNode | undefined) {
     if (!n) return;
+    feedback = undefined;
     currentId = n.id;
   }
   const prev = () => goto(current.parent);
@@ -209,7 +211,66 @@
     else rev++;
   }
 
+  // ---------- Aufgabenmodus (Notation ausgeblendet) ----------
+  const hidden = $derived(settings.hideNotation);
+  let feedback = $state<{ ok: boolean; text: string } | undefined>();
+  let replyTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function toggleHidden() {
+    settings.hideNotation = !settings.hideNotation;
+    persistSettings();
+    feedback = undefined;
+    if (settings.hideNotation) goto(tree.root);
+  }
+
+  /** Zug im Aufgabenmodus: mit der Hauptvariante (der Lösung) vergleichen. */
+  function playPuzzle(uci: string): boolean {
+    const solution = current.children[0];
+    if (!solution) return false; // keine Lösung mehr vorhanden: frei weiterspielen
+    const before = current.children.length;
+    const n = tree.addMove(current, uci);
+    if (!n) {
+      rev++;
+      return true;
+    }
+    clearTimeout(replyTimer);
+    if (n === solution) {
+      if (n.check) sounds.check();
+      else sounds.move();
+      currentId = n.id;
+      rev++;
+      const reply = n.children[0];
+      if (!reply) {
+        feedback = { ok: true, text: '✓ Richtig – Aufgabe gelöst!' };
+        sounds.end();
+        return true;
+      }
+      feedback = { ok: true, text: '✓ Richtig' };
+      replyTimer = setTimeout(() => {
+        if (currentId !== n.id) return;
+        currentId = reply.id;
+        sounds.move();
+        rev++;
+        if (!reply.children[0]) feedback = { ok: true, text: '✓ Richtig – Aufgabe gelöst!' };
+      }, 500);
+      return true;
+    }
+    // Falscher Zug: kurz zeigen, dann zurücknehmen (der Baum bleibt unverändert)
+    const back = current;
+    const neu = current.children.length !== before;
+    currentId = n.id;
+    rev++;
+    feedback = { ok: false, text: '✗ Das ist nicht die Lösung. Versuch es noch einmal.' };
+    replyTimer = setTimeout(() => {
+      if (neu) tree.remove(n);
+      currentId = back.id;
+      rev++;
+    }, 700);
+    return true;
+  }
+
   function play(uci: string) {
+    if (hidden && playPuzzle(uci)) return;
     const before = current.children.length;
     const n = tree.addMove(current, uci);
     if (!n) {
@@ -291,7 +352,8 @@
     headers = h;
     doc = newDoc;
     persistDoc();
-    currentId = goEnd ? tree.lineEnd(tree.root).id : 0;
+    currentId = goEnd && !settings.hideNotation ? tree.lineEnd(tree.root).id : 0;
+    feedback = undefined;
     evaluation = undefined;
     rev++;
     save();
@@ -547,7 +609,7 @@
 
 <main class="analyse">
   <section class="brett mit-leiste" aria-label="Analysebrett">
-    {#if settings.engineOn}
+    {#if settings.engineOn && !hidden}
       <EvalBar evaluation={evaluation?.fen === current.fen ? evaluation : undefined} {orientation} />
     {/if}
     <div class="brett-innen">
@@ -605,6 +667,7 @@
 
     {#each warnings as w}<p class="warnung">{w}</p>{/each}
 
+    {#if !hidden}
     <div class="engine">
       <label class="schalter">
         <input type="checkbox" checked={settings.engineOn} onchange={toggleEngine} />
@@ -633,8 +696,28 @@
       {/if}
     </div>
 
+    {/if}
+
     <CapturedPieces fen={view.fen} />
 
+    <label class="schalter verbergen">
+      <input type="checkbox" checked={hidden} onchange={toggleHidden} />
+      <span>Notation ausblenden (Aufgaben lösen)</span>
+    </label>
+
+    {#if hidden}
+      <div class="notation versteckt" aria-label="Notation ausgeblendet">
+        <p>
+          Notation, Kommentare und Engine sind ausgeblendet. Finde den besten Zug auf dem Brett,
+          {view.turn === 'white' ? 'Weiß' : 'Schwarz'} ist am Zug.
+        </p>
+        {#if feedback}
+          <p class="rueckmeldung" class:falsch={!feedback.ok} role="status" aria-live="polite">{feedback.text}</p>
+        {:else if current !== tree.root}
+          <p class="leise">Halbzug {current.ply - tree.root.ply} der Lösung</p>
+        {/if}
+      </div>
+    {:else}
     <div class="notation baum" bind:this={notationEl} aria-label="Notation">
       {#if view.tokens.length === 0}
         <p class="leer">Noch keine Züge. Ziehe auf dem Brett oder lade eine Partie.</p>
@@ -657,6 +740,7 @@
         {/each}
       {/if}
     </div>
+    {/if}
 
     <div class="navi" role="group" aria-label="Navigation">
       <button onclick={first} disabled={current === tree.root} title="Zum Anfang (Pfeil hoch)" aria-label="Zum Anfang">⏮</button>
@@ -666,6 +750,7 @@
       <button onclick={flip} title="Brett drehen (Taste F)" aria-label="Brett drehen">⇅</button>
     </div>
 
+    {#if !hidden}
     <div class="bemerkung" aria-label="Bemerkung">
       {#if current !== tree.root}
         <div class="zeichen" role="group" aria-label="Zeichen zum Zug">
@@ -687,8 +772,9 @@
         oninput={(e) => setComment((e.currentTarget as HTMLTextAreaElement).value)}
       ></textarea>
     </div>
+    {/if}
 
-    {#if current !== tree.root}
+    {#if current !== tree.root && !hidden}
       <div class="variante">
         {#if !tree.isMainline(current)}
           <button onclick={promoteCurrent}>Variante nach oben</button>
@@ -935,6 +1021,24 @@
   .navi button {
     font-size: 1.1rem;
     padding: 0.45rem 0;
+  }
+  .verbergen {
+    font-size: 0.92rem;
+  }
+  .notation.versteckt {
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+  }
+  .notation.versteckt p {
+    margin: 0;
+  }
+  .rueckmeldung {
+    font-weight: 700;
+    color: var(--akzent);
+  }
+  .rueckmeldung.falsch {
+    color: #c0392b;
   }
   .bemerkung {
     display: grid;

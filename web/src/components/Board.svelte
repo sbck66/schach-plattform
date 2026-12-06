@@ -59,6 +59,8 @@
   });
 
   $effect(() => {
+    // Unsichtbares Brett (Ansicht ausgeblendet): keine Pfeile, sonst rechnet chessground mit Größe 0 (NaN)
+    if (el && el.offsetWidth === 0) cg?.setAutoShapes([]);
     cg?.set({
       fen,
       orientation,
@@ -71,7 +73,7 @@
 
   $effect(() => {
     // Pfeile nur zeichnen, wenn das Brett sichtbar ist (sonst ungültige SVG-Koordinaten).
-    cg?.setAutoShapes(visible ? shapes : []);
+    cg?.setAutoShapes(visible && el.offsetWidth > 0 ? shapes : []);
   });
 </script>
 

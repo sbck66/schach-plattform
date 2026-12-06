@@ -36,7 +36,12 @@ def check(cond: bool, msg: str) -> None:
 
 
 def square_xy(page: Page, sq: str, orientation: str = "white") -> tuple[float, float]:
-    box = page.locator("cg-board:visible").bounding_box()
+    box = None
+    for _ in range(50):  # Brett kann gerade erst eingeblendet werden
+        box = page.locator("cg-board:visible").first.bounding_box()
+        if box:
+            break
+        page.wait_for_timeout(100)
     f = "abcdefgh".index(sq[0])
     r = int(sq[1]) - 1
     if orientation == "black":
@@ -240,7 +245,8 @@ def main() -> None:
         ev = page.locator(".eval .wert").inner_text()
         check(ev[0] in "+−0#", f"Bewertung angezeigt: {ev}, {d}")
         check(page.locator(".pv .pvzug").count() >= 3, "Hauptvariante angezeigt")
-        bar = page.locator("[role=meter]").get_attribute("aria-valuetext")
+        # beide Werte im selben Moment lesen (die Engine rechnet weiter)
+        ev, bar = page.evaluate("[document.querySelector('.eval .wert').innerText, document.querySelector('[role=meter]').getAttribute('aria-valuetext')]")
         check(bar == ev, "Bewertungsleiste zeigt denselben Wert")
         page.screenshot(path=out / "07-analyse.png")
 
@@ -378,6 +384,43 @@ def main() -> None:
         page.locator(".fortsetzen button", has_text="Fortsetzen").click()
         page.wait_for_timeout(500)
         check(plies(page) == 2 and page.locator(".notation:visible td").nth(1).inner_text() == "d4", "Partie nach Neuladen fortgesetzt (angemeldet geblieben)")
+
+        print("Aufgaben lösen (Notation ausgeblendet)")
+        page.goto(a.base + "/#/analyse")
+        page.wait_for_selector("main.analyse:visible")
+        page.get_by_role("button", name="Partie laden (PGN / FEN)").click()
+        page.get_by_role("textbox", name="PGN einfügen").fill(
+            '[Event "Aufgabe"]\n\n1. e4 e5 2. Dh5 Sc6 3. Lc4 Sf6 {Lösung folgt} 4. Dxf7# 1-0')
+        page.get_by_role("button", name="PGN laden").click()
+        page.wait_for_timeout(300)
+        page.locator("label.verbergen input").check()
+        page.wait_for_timeout(300)
+        check(page.locator(".analyse .baum").count() == 0 and page.locator(".analyse .engine").count() == 0
+              and page.locator(".analyse .bemerkung").count() == 0, "Notation, Engine und Kommentare ausgeblendet")
+        check(page.locator("cg-board:visible piece").count() == 32, "Aufgabe beginnt in der Ausgangsstellung")
+        click_move(page, "d2", "d4")
+        page.wait_for_timeout(150)
+        check("nicht die Lösung" in page.locator(".rueckmeldung").inner_text(), "falscher Zug wird gemeldet")
+        page.wait_for_timeout(900)
+        check(page.locator("cg-board:visible square.last-move").count() == 0, "falscher Zug zurückgenommen")
+        click_move(page, "e2", "e4")
+        page.wait_for_timeout(900)
+        check(page.locator("cg-board:visible square.last-move").count() == 2 and "Richtig" in page.locator(".rueckmeldung").inner_text(),
+              "richtiger Zug, Gegenzug kommt automatisch")
+        click_move(page, "d1", "h5")
+        page.wait_for_timeout(900)
+        click_move(page, "f1", "c4")
+        page.wait_for_timeout(900)
+        click_move(page, "h5", "f7")
+        page.wait_for_timeout(300)
+        check("gelöst" in page.locator(".rueckmeldung").inner_text(), "Aufgabe gelöst")
+        page.screenshot(path=out / "15-aufgabe.png")
+        check(page.evaluate("JSON.parse(localStorage.getItem('schach.einstellungen.v1')).hideNotation") is True,
+              "Einstellung bleibt erhalten")
+        page.locator("label.verbergen input").uncheck()
+        page.wait_for_timeout(300)
+        check(page.locator(".analyse .baum .zug").count() == 7 and page.locator(".analyse .engine").count() == 1,
+              "Notation wieder eingeblendet, Lösung unverändert")
 
         print("Analysebrett speichern")
         doc_title = f"Testanalyse {int(time.time())}"

@@ -14,10 +14,12 @@ export interface Settings {
   pieces: string;
   /** Hell/Dunkel-Modus: automatisch nach System, hell oder dunkel */
   theme: 'auto' | 'hell' | 'dunkel';
+  /** Analyse: Notation, Kommentare und Engine ausblenden (zum Lösen von Aufgaben) */
+  hideNotation: boolean;
 }
 
 const KEY = 'schach.einstellungen.v1';
-const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true, explorerSource: 'meister', pieces: 'cburnett', theme: 'auto' };
+const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true, explorerSource: 'meister', pieces: 'cburnett', theme: 'auto', hideNotation: false };
 
 export function loadSettings(): Settings {
   try {

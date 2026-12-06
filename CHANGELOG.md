@@ -1,5 +1,14 @@
 # Änderungen
 
+## 2.3.2
+
+- Analyse: Schalter **„Notation ausblenden (Aufgaben lösen)“** unter dem Brett. Dann sind Notation,
+  Kommentare und Engine verborgen, damit die Lösung einer geladenen Aufgabe nicht zu sehen ist. Die Aufgabe
+  beginnt in der Ausgangsstellung. Ein Zug auf dem Brett wird mit der Lösung verglichen: richtig → der
+  Gegenzug kommt automatisch, falsch → Hinweis und der Zug wird zurückgenommen. Mit ▶ lässt sich die Lösung
+  Zug für Zug aufdecken. Der Schalter bleibt eingeschaltet, bis du ihn wieder ausschaltest.
+- Behoben: seltene Fehlermeldungen in der Browser-Konsole, wenn man die Analyse verlässt, während die Engine
+  einen Pfeil zeichnet.
 ## 2.3.1
 
 - Analyse: eigene **Bemerkungen** zu jedem Zug. Zug in der Notation anklicken, Text ins Feld unter der
