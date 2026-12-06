@@ -307,6 +307,57 @@ def main() -> None:
     st, html, _ = c.post("/", {"csrf": token, "action": "data_cancel"})
     check("Import abgebrochen" in html and json.loads(c.get(api)[1])["daten"] == "test.1", "Abbruch lässt alte Daten aktiv")
 
+    print("Meine Partien (Schnittstelle)")
+    st, html, _ = c.get("/")
+    token = re.search(r'<meta name="csrf" content="([0-9a-f]+)"', html).group(1)
+    def papi(body: dict, tok: str | None = token, cl: Client = c):
+        h = {"Content-Type": "application/json"}
+        if tok:
+            h["X-CSRF-Token"] = tok
+        st, b, _ = cl.req("/api/partien.php", json.dumps(body).encode(), h)
+        return st, json.loads(b)
+    check(Client(a.base).get("/api/partien.php?aktion=liste")[0] == 401, "Partien nur nach Anmeldung")
+    check(papi({"aktion": "speichern"}, None)[0] == 403, "Speichern ohne CSRF-Token abgelehnt")
+    pgn1 = '[White "Du"]\n[Black "Computer"]\n[Result "1-0"]\n\n1. e4 e5 (1... c5 2. Nf3) 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0\n'
+    st, r = papi({"aktion": "speichern", "art": "analyse", "titel": "Schäfermatt <b>", "weiss": "Du", "schwarz": "Computer",
+                  "ergebnis": "1-0", "eco": "c20", "eroeffnung": "Königsbauernspiel", "datum": "2026-12-06", "zuege": 4, "pgn": pgn1})
+    check(st == 200 and r["id"] > 0 and r["partie"]["titel"] == "Schäfermatt <b>" and r["partie"]["eco"] == "C20", "Analyse gespeichert")
+    pid = r["id"]
+    st, r = papi({"aktion": "speichern", "id": pid, "art": "analyse", "titel": "Schäfermatt", "pgn": pgn1 + " ", "ergebnis": "xx", "datum": "2026-02-31"})
+    check(st == 200 and r["id"] == pid and r["partie"]["ergebnis"] == "*" and r["partie"]["datum"] is None, "Überschreiben, ungültige Werte bereinigt")
+    st, r = papi({"aktion": "speichern", "art": "spiel", "titel": "Laufend", "pgn": "1. d4 *", "laufend": True, "zuege": 1,
+                  "stand": {"startFen": "x", "moves": ["d2d4"], "playerColor": "white", "level": 2, "time": "5+0", "clockWhite": 1000, "clockBlack": 2000}})
+    sid = r["id"]
+    check(st == 200 and r["partie"]["laufend"] is True and r["partie"]["stand"]["moves"] == ["d2d4"], "laufende Partie mit Spielstand gespeichert")
+    check(papi({"aktion": "speichern", "art": "boese", "pgn": "1. e4"})[0] == 400, "unbekannte Art abgelehnt")
+    check(papi({"aktion": "speichern", "art": "analyse", "pgn": "  "})[0] == 400, "leere Partie abgelehnt")
+    check(papi({"aktion": "speichern", "id": 999999, "art": "analyse", "pgn": "1. e4"})[0] == 400, "Überschreiben einer gelöschten Partie gemeldet")
+    imp = [{"titel": f"Import {i}", "weiss": "A", "schwarz": "B", "ergebnis": "1/2-1/2", "pgn": f"[Event \"T\"]\n\n1. c4 c5 {i}. *\n", "zuege": 1} for i in range(3)]
+    st, r = papi({"aktion": "import", "partien": imp})
+    check(st == 200 and r["importiert"] == 3, "drei Partien importiert")
+    l = json.loads(c.get("/api/partien.php?aktion=liste")[1])
+    check(l["gesamt"] == 5 and "pgn" not in l["partien"][0], "Liste ohne PGN, 5 Partien")
+    l = json.loads(c.get("/api/partien.php?aktion=liste&art=import&ergebnis=1/2-1/2")[1])
+    check(l["gesamt"] == 3, "Filter nach Art und Ergebnis")
+    l = json.loads(c.get("/api/partien.php?aktion=liste&q=" + urllib.parse.quote("schäfer"))[1])
+    check(l["gesamt"] == 1 and l["partien"][0]["id"] == pid, "Suche findet Titel")
+    l = json.loads(c.get("/api/partien.php?aktion=liste&q=" + urllib.parse.quote("%"))[1])
+    check(l["gesamt"] == 0, "Platzhalter in der Suche werden nicht ausgewertet")
+    l = json.loads(c.get("/api/partien.php?aktion=liste&laufend=1")[1])
+    check([p["id"] for p in l["partien"]] == [sid], "Filter laufende Partien")
+    st, body, _ = c.get(f"/api/partien.php?aktion=laden&id={pid}")
+    check(st == 200 and json.loads(body)["partie"]["pgn"].startswith('[White "Du"]'), "Partie laden mit Varianten-PGN")
+    check(c.get("/api/partien.php?aktion=laden&id=999999")[0] == 404, "unbekannte Partie: 404")
+    st, r = papi({"aktion": "umbenennen", "id": pid, "titel": "Neu benannt"})
+    check(json.loads(c.get(f"/api/partien.php?aktion=laden&id={pid}")[1])["partie"]["titel"] == "Neu benannt", "umbenannt")
+    st, body, _ = c.get(f"/api/partien.php?aktion=export&ids={pid},{sid}")
+    check(st == 200 and body.count("[White") == 1 and "1. d4" in body and "(1... c5" in body, "Export der Auswahl als PGN")
+    st, body, _ = c.get("/api/partien.php?aktion=export")
+    check(body.count('[Event "T"]') == 3, "Export aller Partien")
+    st, r = papi({"aktion": "loeschen", "ids": [sid, 999999]})
+    check(r["geloescht"] == 1, "Löschen")
+    check(json.loads(c.get("/api/partien.php?aktion=liste")[1])["gesamt"] == 4, "noch 4 Partien")
+
     print("Quelltext")
     st, body, _ = c.get("/?p=quelltext")
     check(st == 200 and body.startswith("PK"), "Quelltext-ZIP nach Anmeldung herunterladbar")

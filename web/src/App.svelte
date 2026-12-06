@@ -2,18 +2,27 @@
   import Play from './components/Play.svelte';
   import Analysis from './components/Analysis.svelte';
   import Explorer from './components/Explorer.svelte';
+  import Partien from './components/Partien.svelte';
+  import type { Partie } from './lib/partien';
   import AboutDialog from './components/AboutDialog.svelte';
   import SettingsDialog from './components/SettingsDialog.svelte';
   import { BOARD_THEMES } from './lib/settings';
   import { settings, type Handoff } from './lib/store.svelte';
 
-  type Route = 'spielen' | 'analyse' | 'eroeffnungen';
+  type Route = 'spielen' | 'analyse' | 'eroeffnungen' | 'partien';
   const fromHash = (): Route =>
-    location.hash.startsWith('#/analyse') ? 'analyse' : location.hash.startsWith('#/eroeffnungen') ? 'eroeffnungen' : 'spielen';
+    location.hash.startsWith('#/analyse')
+      ? 'analyse'
+      : location.hash.startsWith('#/eroeffnungen')
+        ? 'eroeffnungen'
+        : location.hash.startsWith('#/partien')
+          ? 'partien'
+          : 'spielen';
   const TITLES: Record<Route, string> = {
     spielen: 'Schach – gegen den Computer spielen',
     analyse: 'Schach – Partie analysieren',
     eroeffnungen: 'Schach – Eröffnungsdatenbank',
+    partien: 'Schach – Meine Partien',
   };
 
   let route = $state<Route>(fromHash());
@@ -40,18 +49,31 @@
     el.href = new URL(`figuren/${settings.pieces}/figuren.css`, document.baseURI).href;
   });
   let incoming = $state.raw<Handoff | undefined>();
+  let resume = $state.raw<Partie | undefined>();
+  let partienVisited = $state(fromHash() === 'partien');
   let analysisVisited = $state(fromHash() === 'analyse');
   let explorerVisited = $state(fromHash() === 'eroeffnungen');
 
   $effect(() => {
     if (route === 'analyse') analysisVisited = true;
     if (route === 'eroeffnungen') explorerVisited = true;
+    if (route === 'partien') partienVisited = true;
     document.title = TITLES[route];
   });
 
   function onAnalyze(startFen: string, moves: string[], headers: Map<string, string>) {
     incoming = { startFen, moves, headers };
     location.hash = '#/analyse';
+  }
+
+  function openSaved(p: Partie) {
+    incoming = { startFen: '', moves: [], headers: new Map(), pgn: p.pgn, doc: { id: p.id, titel: p.titel, art: p.art } };
+    location.hash = '#/analyse';
+  }
+
+  function resumeSaved(p: Partie) {
+    resume = p;
+    location.hash = '#/';
   }
 
   const theme = $derived(BOARD_THEMES.find((t) => t.id === settings.board) ?? BOARD_THEMES[0]);
@@ -66,6 +88,7 @@
       <a href="#/" class:aktiv={route === 'spielen'} aria-current={route === 'spielen' ? 'page' : undefined}>Spielen</a>
       <a href="#/analyse" class:aktiv={route === 'analyse'} aria-current={route === 'analyse' ? 'page' : undefined}>Analyse</a>
       <a href="#/eroeffnungen" class:aktiv={route === 'eroeffnungen'} aria-current={route === 'eroeffnungen' ? 'page' : undefined}>Eröffnungen</a>
+      <a href="#/partien" class:aktiv={route === 'partien'} aria-current={route === 'partien' ? 'page' : undefined}>Meine Partien</a>
       <a href={adminHref}>Verwaltung</a>
     </nav>
     <button class="zahnrad" onclick={() => (showSettings = true)} title="Einstellungen" aria-label="Einstellungen">⚙</button>
@@ -73,11 +96,16 @@
   </header>
 
   <div class="ansicht" hidden={route !== 'spielen'}>
-    <Play {onAnalyze} active={route === 'spielen'} />
+    <Play {onAnalyze} active={route === 'spielen'} {resume} onResumeTaken={() => (resume = undefined)} />
   </div>
   {#if analysisVisited}
     <div class="ansicht" hidden={route !== 'analyse'}>
       <Analysis active={route === 'analyse'} {incoming} onIncomingTaken={() => (incoming = undefined)} />
+    </div>
+  {/if}
+  {#if partienVisited}
+    <div class="ansicht" hidden={route !== 'partien'}>
+      <Partien active={route === 'partien'} onOpen={openSaved} onResume={resumeSaved} />
     </div>
   {/if}
   {#if explorerVisited}

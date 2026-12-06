@@ -44,7 +44,17 @@ button {
   background: var(--feld);
   color: var(--text);
 }
-button:hover:not(:disabled) {
+a.knopf {
+  display: inline-block;
+  padding: 0.55rem 0.9rem;
+  border-radius: 7px;
+  border: 1px solid var(--rand);
+  background: var(--feld);
+  color: var(--text);
+  text-decoration: none;
+}
+button:hover:not(:disabled),
+a.knopf:hover {
   border-color: var(--akzent);
 }
 button:disabled {
@@ -186,6 +196,14 @@ header .abmelden:hover {
 }
 .tipp {
   margin: 0;
+}
+.speicherstand {
+  margin: 0.3rem 0 0;
+  font-size: 0.82rem;
+  color: var(--leise);
+}
+.speicherstand.fehler {
+  color: #c0392b;
 }
 .uhr {
   display: flex;

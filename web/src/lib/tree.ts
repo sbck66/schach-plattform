@@ -331,3 +331,22 @@ export function notationTokens(tree: AnalysisTree, sanFormat: (san: string) => s
   line(tree.root.children[0], 0);
   return out;
 }
+
+/** Deutsche Figurenbuchstaben in englische umwandeln und 0-0 als Rochade erkennen. */
+export function normalizeGermanPgn(text: string): string {
+  text = text.replace(/\{[^}]*\}|\[[^\]]*\]|\b0-0-0\b|\b0-0\b/g, (m) => (m === '0-0-0' ? 'O-O-O' : m === '0-0' ? 'O-O' : m));
+  if (/\b[KDTLS][a-h]?[1-8]?x?[a-h][1-8]/.test(text) && !/\b[QRBN][a-h]?[1-8]?x?[a-h][1-8]/.test(text)) {
+    return text.replace(/\{[^}]*\}|\[[^\]]*\]|\b([KDTLS])(?=[a-h1-8x])/g, (m, p) => (p ? ({ K: 'K', D: 'Q', T: 'R', L: 'B', S: 'N' } as Record<string, string>)[p] : m));
+  }
+  return text;
+}
+
+/** Liest eine PGN-Datei als Text (UTF-8, sonst Windows-Zeichensatz). */
+export async function readPgnFile(file: Blob): Promise<string> {
+  const buf = await file.arrayBuffer();
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+  } catch {
+    return new TextDecoder('windows-1252').decode(buf);
+  }
+}

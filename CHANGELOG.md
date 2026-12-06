@@ -1,5 +1,18 @@
 # Änderungen
 
+## 2.1.0
+
+- Neuer Bereich **Meine Partien**: alle gespeicherten Partien und Analysebretter mit Suche (Titel, Spieler,
+  Eröffnung), Filter nach Art, Ergebnis und laufenden Partien, Umbenennen und Löschen.
+- Partien gegen den Computer werden automatisch gespeichert, nach jedem Zug. Eine nicht beendete Partie lässt
+  sich mit Uhr und Spielstufe fortsetzen: über „Meine Partien“ oder direkt im Dialog „Neue Partie“.
+- Analyse: „Speichern“, „Speichern unter …“ und „Öffnen …“. Gespeichert werden alle Varianten und Kommentare.
+  Ein Punkt hinter dem Titel zeigt ungespeicherte Änderungen. Strg+S speichert.
+- PGN-Import ganzer Dateien (auch mit vielen Partien) nach „Meine Partien“ und Export als PGN-Datei:
+  alle Partien oder nur die ausgewählten.
+- Wird dieses Update zurückgesetzt, bleiben die gespeicherten Partien in der Datenbank erhalten und sind
+  nach erneutem Einspielen wieder da.
+
 ## 2.0.0
 
 - Die Plattform ist jetzt privat: Ohne Anmeldung ist nur noch die Anmeldeseite zu sehen. Spielen, Analyse,

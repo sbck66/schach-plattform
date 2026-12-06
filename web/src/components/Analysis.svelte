@@ -11,13 +11,14 @@
   import CapturedPieces from './CapturedPieces.svelte';
   import EvalBar from './EvalBar.svelte';
   import PromotionDialog from './PromotionDialog.svelte';
-  import { AnalysisTree, gameTitle, notationTokens, parsePgnGames, positionFromFen, validateFen, type RawPgnGame, type TreeNode } from '../lib/tree';
+  import { AnalysisTree, gameTitle, normalizeGermanPgn, notationTokens, parsePgnGames, readPgnFile, positionFromFen, validateFen, type RawPgnGame, type TreeNode } from '../lib/tree';
   import { germanSan } from '../lib/game';
   import { Engine } from '../lib/engine';
   import { Analyzer, formatEval, MAX_DEPTH, type Evaluation } from '../lib/analyzer';
   import { sounds } from '../lib/sound';
   import { settings, persistSettings, type Handoff } from '../lib/store.svelte';
   import { loadOpenings, type Openings } from '../lib/openings';
+  import { metaFromTree, speichern as speichereServer, suggestTitle, type Art } from '../lib/partien';
 
   interface Props {
     active: boolean;
@@ -49,6 +50,27 @@
   let games = $state.raw<RawPgnGame[]>([]);
   let gameIndex = $state(0);
   let copied = $state('');
+
+  // Auf dem Server gespeichertes Analysebrett („Meine Partien“)
+  const DOC_KEY = 'schach.analyse.dok.v1';
+  interface Doc {
+    id: number;
+    titel: string;
+    art: Art;
+    /** PGN beim letzten Speichern (für die Anzeige „ungespeichert“) */
+    savedPgn: string;
+  }
+  let doc = $state<Doc | undefined>();
+  let changes = $state(0);
+  let saveDialog = $state<{ asNew: boolean; titel: string } | undefined>();
+  let saveBusy = $state(false);
+  let saveError = $state('');
+  const dirty = $derived.by(() => {
+    changes;
+    rev;
+    if (!doc) return tree.root.children.length > 0;
+    return tree.toPgn(headers) !== doc.savedPgn;
+  });
 
   let openings = $state.raw<Openings | undefined>();
   onMount(() => {
@@ -144,7 +166,12 @@
   const last = () => goto(tree.lineEnd(current));
 
   function onKey(e: KeyboardEvent) {
-    if (!active || promotion || showImport) return;
+    if (!active || promotion || showImport || saveDialog) return;
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      e.preventDefault();
+      saveClick(false);
+      return;
+    }
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     const map: Record<string, () => void> = { ArrowLeft: prev, ArrowRight: next, ArrowUp: first, Home: first, ArrowDown: last, End: last, f: flip };
@@ -220,10 +247,12 @@
   }
 
   // ---------- Laden ----------
-  function setTree(t: AnalysisTree, h: Map<string, string>, goEnd = false) {
+  function setTree(t: AnalysisTree, h: Map<string, string>, goEnd = false, newDoc?: Doc) {
     analyzer.stop();
     tree = t;
     headers = h;
+    doc = newDoc;
+    persistDoc();
     currentId = goEnd ? tree.lineEnd(tree.root).id : 0;
     evaluation = undefined;
     rev++;
@@ -260,15 +289,6 @@
     setTree(loaded.tree, loaded.headers);
   }
 
-  /** Deutsche Figurenbuchstaben in englische umwandeln und 0-0 als Rochade erkennen. */
-  function normalizeGermanPgn(text: string): string {
-    text = text.replace(/\{[^}]*\}|\[[^\]]*\]|\b0-0-0\b|\b0-0\b/g, (m) => (m === '0-0-0' ? 'O-O-O' : m === '0-0' ? 'O-O' : m));
-    if (/\b[KDTLS][a-h]?[1-8]?x?[a-h][1-8]/.test(text) && !/\b[QRBN][a-h]?[1-8]?x?[a-h][1-8]/.test(text)) {
-      return text.replace(/\{[^}]*\}|\[[^\]]*\]|\b([KDTLS])(?=[a-h1-8x])/g, (m, p) => (p ? ({ K: 'K', D: 'Q', T: 'R', L: 'B', S: 'N' } as Record<string, string>)[p] : m));
-    }
-    return text;
-  }
-
   function importText() {
     loadPgn(normalizeGermanPgn(pgnText));
   }
@@ -280,13 +300,7 @@
       importError = 'Die Datei ist größer als 30 MB. Bitte eine kleinere Datei wählen.';
       return;
     }
-    const buf = await file.arrayBuffer();
-    let text: string;
-    try {
-      text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
-    } catch {
-      text = new TextDecoder('windows-1252').decode(buf);
-    }
+    const text = await readPgnFile(file);
     pgnText = text.length < 200000 ? text : '';
     loadPgn(normalizeGermanPgn(text));
     (e.target as HTMLInputElement).value = '';
@@ -314,6 +328,7 @@
   // ---------- Export und Speichern ----------
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   function save() {
+    changes++;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       try {
@@ -322,6 +337,51 @@
         /* ohne Speichern weiter */
       }
     }, 300);
+  }
+
+  function persistDoc() {
+    try {
+      if (doc) localStorage.setItem(DOC_KEY, JSON.stringify(doc));
+      else localStorage.removeItem(DOC_KEY);
+    } catch {
+      /* ohne */
+    }
+  }
+
+  /** Speichern: überschreibt ein gespeichertes Analysebrett, sonst Titel abfragen. */
+  function saveClick(asNew: boolean) {
+    saveError = '';
+    if (!asNew && doc && doc.art === 'analyse') {
+      void saveToServer(doc.titel, false);
+      return;
+    }
+    const base = doc ? (doc.art === 'analyse' ? doc.titel + ' (Kopie)' : 'Analyse: ' + doc.titel) : suggestTitle(headers, 'analyse');
+    saveDialog = { asNew, titel: base };
+  }
+
+  async function saveToServer(titel: string, asNew: boolean) {
+    saveBusy = true;
+    saveError = '';
+    try {
+      const pgn = tree.toPgn(headers);
+      const r = await speichereServer({
+        id: !asNew && doc?.art === 'analyse' ? doc.id : undefined,
+        art: 'analyse',
+        titel: titel.trim() || suggestTitle(headers, 'analyse'),
+        pgn,
+        ...metaFromTree(tree, headers, openings),
+      });
+      doc = { id: r.id, titel: r.partie.titel, art: 'analyse', savedPgn: pgn };
+      persistDoc();
+      saveDialog = undefined;
+      copied = 'Gespeichert in „Meine Partien“.';
+      setTimeout(() => (copied = ''), 2500);
+    } catch (e) {
+      saveError = (e as Error).message;
+      if (!saveDialog) copied = 'Speichern fehlgeschlagen: ' + saveError;
+    } finally {
+      saveBusy = false;
+    }
   }
 
   async function copyPgn() {
@@ -358,6 +418,8 @@
           headers = g.headers;
           rev++;
         }
+        const d = localStorage.getItem(DOC_KEY);
+        if (d) doc = JSON.parse(d) as Doc;
       }
     } catch {
       /* gespeicherte Analyse unlesbar – leeres Brett */
@@ -366,10 +428,16 @@
 
   $effect(() => {
     if (incoming) {
-      const t = AnalysisTree.fromMoves(incoming.startFen, incoming.moves);
       games = [];
       warnings = [];
-      setTree(t, incoming.headers, true);
+      const loaded = incoming.pgn ? AnalysisTree.fromPgn(incoming.pgn)[0] : undefined;
+      if (loaded) {
+        warnings = loaded.warnings;
+        const d = incoming.doc;
+        setTree(loaded.tree, loaded.headers, true, d ? { ...d, savedPgn: loaded.tree.toPgn(loaded.headers) } : undefined);
+      } else {
+        setTree(AnalysisTree.fromMoves(incoming.startFen, incoming.moves), incoming.headers, true);
+      }
       onIncomingTaken();
     }
   });
@@ -423,6 +491,17 @@
   </section>
 
   <aside class="panel">
+    <div class="dokument">
+      <span class="dok-titel" title={doc ? 'Gespeichert in „Meine Partien“' : 'Noch nicht gespeichert'}>
+        {doc ? doc.titel : 'Neues Analysebrett'}{#if dirty}<span class="ungespeichert" title="Ungespeicherte Änderungen"> •</span>{/if}
+      </span>
+      <span class="dok-knoepfe">
+        <button onclick={() => saveClick(false)} disabled={saveBusy} title="In „Meine Partien“ speichern">Speichern</button>
+        <button onclick={() => saveClick(true)} disabled={saveBusy}>Speichern unter …</button>
+        <a class="knopf" href="#/partien">Öffnen …</a>
+      </span>
+    </div>
+
     {#if headerLine.players || headerLine.ev}
       <div class="kopfdaten">
         {#if headerLine.players}<strong>{headerLine.players}</strong> {headerLine.res}{/if}
@@ -520,12 +599,39 @@
     <div class="knoepfe">
       <button onclick={() => (showImport = true)}>Partie laden (PGN / FEN)</button>
       <button onclick={copyPgn}>PGN kopieren</button>
-      <button onclick={downloadPgn}>PGN speichern</button>
+      <button onclick={downloadPgn}>PGN herunterladen</button>
       <button class="breit" onclick={newBoard}>Neues Brett</button>
     </div>
     {#if copied}<p class="leise" role="status">{copied}</p>{/if}
   </aside>
 </main>
+
+{#if saveDialog}
+  <div class="overlay" role="presentation">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="save-title" tabindex="-1" onkeydown={(e) => e.key === 'Escape' && (saveDialog = undefined)}>
+    <form
+      onsubmit={(e) => {
+        e.preventDefault();
+        if (saveDialog) void saveToServer(saveDialog.titel, saveDialog.asNew);
+      }}
+    >
+      <h2 id="save-title">{saveDialog.asNew ? 'Speichern unter' : 'Analysebrett speichern'}</h2>
+      {#if saveError}<p class="warnung" role="alert">{saveError}</p>{/if}
+      <label class="feld">
+        <span>Titel</span>
+        <!-- svelte-ignore a11y_autofocus -->
+        <input bind:value={saveDialog.titel} maxlength="200" autofocus />
+      </label>
+      <p class="leise">Gespeichert wird die ganze Analyse mit allen Varianten und Kommentaren. Du findest sie unter „Meine Partien“.</p>
+      <div class="zeile">
+        <span class="spacer"></span>
+        <button type="button" class="leise" onclick={() => (saveDialog = undefined)}>Abbrechen</button>
+        <button type="submit" class="haupt" disabled={saveBusy}>{saveBusy ? 'Speichert …' : 'Speichern'}</button>
+      </div>
+    </form>
+    </div>
+  </div>
+{/if}
 
 {#if showImport}
   <div class="overlay" role="presentation">
@@ -562,6 +668,33 @@
 {/if}
 
 <style>
+  .dokument {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.75rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--rand);
+  }
+  .dok-titel {
+    font-weight: 600;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ungespeichert {
+    color: var(--akzent);
+  }
+  .dok-knoepfe {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+  .dok-knoepfe button,
+  .dok-knoepfe .knopf {
+    font-size: 0.85rem;
+    padding: 0.3rem 0.6rem;
+  }
   .mit-leiste {
     display: flex;
     gap: 8px;

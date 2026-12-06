@@ -1,14 +1,18 @@
 <script lang="ts">
   import { LEVELS, TIME_CONTROLS, TIME_CATEGORIES } from '../lib/levels';
   import type { Settings } from '../lib/settings';
+  import type { PartieKopf } from '../lib/partien';
 
   interface Props {
     settings: Settings;
     canCancel: boolean;
     onStart: (s: Settings) => void;
     onCancel: () => void;
+    /** Zuletzt laufende, gespeicherte Partie */
+    resumable?: PartieKopf;
+    onResume?: () => void;
   }
-  let { settings, canCancel, onStart, onCancel }: Props = $props();
+  let { settings, canCancel, onStart, onCancel, resumable, onResume }: Props = $props();
 
   // Startwerte aus den gespeicherten Einstellungen (bewusst nur einmal gelesen)
   // svelte-ignore state_referenced_locally
@@ -28,6 +32,16 @@
 <div class="overlay" role="presentation">
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ng-title" tabindex="-1" onkeydown={(e) => e.key === 'Escape' && canCancel && onCancel()}>
     <h2 id="ng-title">Neue Partie gegen den Computer</h2>
+
+    {#if resumable && onResume}
+      <div class="fortsetzen">
+        <div>
+          <strong>Laufende Partie fortsetzen</strong>
+          <small>{resumable.titel} · {resumable.zuege} {resumable.zuege === 1 ? 'Zug' : 'Züge'}</small>
+        </div>
+        <button class="haupt" onclick={onResume}>Fortsetzen</button>
+      </div>
+    {/if}
 
     <fieldset>
       <legend>Spielstärke</legend>
@@ -81,6 +95,22 @@
 </div>
 
 <style>
+  .fortsetzen {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 0.9rem;
+    margin-bottom: 1rem;
+    border-radius: 8px;
+    background: var(--akzent-hell);
+  }
+  .fortsetzen div {
+    display: grid;
+  }
+  .fortsetzen small {
+    color: var(--leise);
+  }
   .overlay {
     position: fixed;
     inset: 0;

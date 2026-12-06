@@ -21,6 +21,8 @@
   import { sounds } from '../lib/sound';
   import { settings, persistSettings } from '../lib/store.svelte';
   import { makeSan } from 'chessops/san';
+  import { AnalysisTree } from '../lib/tree';
+  import { laden, liste, pgnDate, speichern, type Partie, type PartieKopf, type SpielStand } from '../lib/partien';
 
   const ENGINE_URL = new URL('engine/stockfish-19-lite-single.js', document.baseURI).href;
   const promoChar: Record<string, string> = { queen: 'q', rook: 'r', bishop: 'b', knight: 'n' };
@@ -28,8 +30,11 @@
   interface Props {
     onAnalyze: (startFen: string, moves: string[], headers: Map<string, string>) => void;
     active: boolean;
+    /** Gespeicherte, laufende Partie, die fortgesetzt werden soll (wird einmal übernommen) */
+    resume?: Partie;
+    onResumeTaken: () => void;
   }
-  let { onAnalyze, active }: Props = $props();
+  let { onAnalyze, active, resume, onResumeTaken }: Props = $props();
 
   // Partie-Zustand. Game ist eine normale Klasse; rev zwingt Svelte zum Neuzeichnen.
   let game = $state.raw(new Game());
@@ -48,6 +53,14 @@
   let engineError = $state('');
   let gen = 0; // erhöht sich bei jedem Abbruch, damit veraltete Engine-Antworten verworfen werden
   let lowTimeWarned = false;
+
+  // Automatisches Speichern auf dem Server
+  let savedId = $state<number | undefined>();
+  let saveState = $state<'' | 'speichert' | 'gespeichert' | 'fehler'>('');
+  let saveError = $state('');
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
+  let saving: Promise<unknown> = Promise.resolve();
+  let resumable = $state.raw<PartieKopf | undefined>();
 
   let engine: Engine | undefined;
   let analyst: Engine | undefined;
@@ -135,6 +148,10 @@
     hintText = '';
     started = true;
     showNewGame = false;
+    savedId = undefined;
+    saveState = '';
+    resumable = undefined;
+    gameDate = new Date();
     rev++;
     void getEngine().newGame();
     if (game.turn !== playerColor) void engineTurn();
@@ -179,6 +196,7 @@
     else if (ply.capture) sounds.capture();
     else sounds.move();
     rev++;
+    autosave(game.isOver);
     if (!game.isOver && game.turn !== playerColor) void engineTurn();
     return ply;
   }
@@ -222,6 +240,7 @@
     if (clock.enabled && game.plies.length > 0) clock.start(game.turn);
     else clock.stop();
     rev++;
+    autosave();
     if (game.turn !== playerColor) void engineTurn();
   }
 
@@ -254,25 +273,146 @@
     clock.stop();
     sounds.end();
     rev++;
+    autosave(true);
   }
 
   function flip() {
     orientation = orientation === 'white' ? 'black' : 'white';
   }
 
-  function analyze() {
+  let gameDate = new Date();
+  function pgnHeaders(): Map<string, string> {
     const me = 'Du';
     const pc = 'Computer (Stufe ' + level.id + ')';
     const o = view.outcome;
     const h = new Map<string, string>([
       ['Event', 'Partie gegen den Computer'],
-      ['Date', new Date().toISOString().slice(0, 10).replaceAll('-', '.')],
+      ['Date', pgnDate(gameDate)],
       ['White', playerColor === 'white' ? me : pc],
       ['Black', playerColor === 'white' ? pc : me],
       ['Result', o ? (o.winner === 'white' ? '1-0' : o.winner === 'black' ? '0-1' : '1/2-1/2') : '*'],
     ]);
-    onAnalyze(game.startFen, game.uciMoves, h);
+    if (tc.minutes > 0) h.set('TimeControl', `${tc.minutes * 60}+${tc.increment}`);
+    if (opening) {
+      h.set('ECO', opening.eco);
+      h.set('Opening', opening.name);
+    }
+    return h;
   }
+
+  function analyze() {
+    onAnalyze(game.startFen, game.uciMoves, pgnHeaders());
+  }
+
+  // ---------- Speichern und Fortsetzen ----------
+  function autosave(now = false) {
+    clearTimeout(saveTimer);
+    if (!started || game.plies.length === 0) return;
+    saveTimer = setTimeout(() => void saveNow(), now ? 0 : 1500);
+  }
+
+  async function saveNow() {
+    await saving; // nacheinander, damit die erste Anfrage die id liefert
+    const h = pgnHeaders();
+    const o = game.outcome;
+    const stand: SpielStand = {
+      startFen: game.startFen,
+      moves: game.uciMoves,
+      playerColor,
+      level: level.id,
+      time: tc.id,
+      clockWhite: clock.enabled ? Math.round(clock.remaining('white')) : 0,
+      clockBlack: clock.enabled ? Math.round(clock.remaining('black')) : 0,
+      outcome: o ? { winner: o.winner, reason: o.reason } : undefined,
+    };
+    saveState = 'speichert';
+    const p = speichern({
+      id: savedId,
+      art: 'spiel',
+      titel: `Gegen Computer Stufe ${level.id}, ${playerColor === 'white' ? 'Weiß' : 'Schwarz'}, ${timeControlLabel(tc)}`,
+      weiss: h.get('White') ?? '',
+      schwarz: h.get('Black') ?? '',
+      ergebnis: (h.get('Result') ?? '*') as '1-0' | '0-1' | '1/2-1/2' | '*',
+      eco: opening?.eco ?? '',
+      eroeffnung: opening?.name ?? '',
+      datum: gameDate.toISOString().slice(0, 10),
+      zuege: Math.ceil(game.plies.length / 2),
+      laufend: !o,
+      pgn: AnalysisTree.fromMoves(game.startFen, game.uciMoves).toPgn(h),
+      stand,
+    });
+    saving = p.catch(() => {});
+    try {
+      const r = await p;
+      savedId = r.id;
+      saveState = 'gespeichert';
+      saveError = '';
+    } catch (e) {
+      saveState = 'fehler';
+      saveError = (e as Error).message;
+    }
+  }
+
+  function resumeGame(p: Partie) {
+    const st = p.stand;
+    if (!st) return;
+    gen++;
+    engine?.stop();
+    const g = new Game(st.startFen);
+    for (const m of st.moves) if (!g.play(m)) break;
+    settings.level = st.level;
+    settings.time = st.time;
+    persistSettings();
+    playerColor = st.playerColor;
+    orientation = st.playerColor;
+    game = g;
+    const t = timeControlById(st.time);
+    clock = new Clock(t.minutes * 60000, t.increment * 1000);
+    if (clock.enabled) {
+      clock.white = st.clockWhite;
+      clock.black = st.clockBlack;
+      if (!g.isOver && g.plies.length > 0) clock.start(g.turn);
+    }
+    gameDate = p.datum ? new Date(p.datum + 'T12:00:00') : new Date();
+    lowTimeWarned = false;
+    thinking = false;
+    hintShapes = [];
+    hintText = '';
+    started = true;
+    showNewGame = false;
+    savedId = p.id;
+    saveState = 'gespeichert';
+    resumable = undefined;
+    rev++;
+    void getEngine().newGame();
+    if (!g.isOver && g.turn !== playerColor) void engineTurn();
+  }
+
+  $effect(() => {
+    if (resume) {
+      resumeGame(resume);
+      onResumeTaken();
+    }
+  });
+
+  async function resumeLatest() {
+    if (!resumable) return;
+    try {
+      resumeGame(await laden(resumable.id));
+    } catch (e) {
+      saveState = 'fehler';
+      saveError = (e as Error).message;
+    }
+  }
+
+  onMount(() => {
+    // Beim Öffnen: zuletzt laufende Partie zum Fortsetzen anbieten
+    liste({ laufend: true, art: 'spiel' })
+      .then((l) => {
+        if (!started) resumable = l.partien[0];
+      })
+      .catch(() => {});
+  });
 
   // Uhr und Zeitüberschreitung
   let timer: ReturnType<typeof setInterval>;
@@ -289,6 +429,7 @@
         game.flag(flagged);
         sounds.end();
         rev++;
+        autosave(true);
       } else if (clock.running === playerColor && clock.remaining(playerColor, now) < 10000 && !lowTimeWarned) {
         lowTimeWarned = true;
         sounds.lowTime();
@@ -297,6 +438,7 @@
   });
   onDestroy(() => {
     clearInterval(timer);
+    clearTimeout(saveTimer);
     engine?.terminate();
     analyst?.terminate();
   });
@@ -350,6 +492,11 @@
       {/if}
       <p class="status" class:ende={!!view.outcome} role="status" aria-live="polite">{status}</p>
       {#if hintText}<p class="tipp">Tipp: <strong>{hintText}</strong></p>{/if}
+      {#if saveState}
+        <p class="speicherstand" class:fehler={saveState === 'fehler'} title={saveError}>
+          {saveState === 'speichert' ? 'Wird gespeichert …' : saveState === 'gespeichert' ? '✓ In „Meine Partien“ gespeichert' : 'Speichern fehlgeschlagen: ' + saveError}
+        </p>
+      {/if}
     </div>
 
     <CapturedPieces fen={view.fen} />
@@ -387,7 +534,7 @@
 </main>
 
 {#if showNewGame}
-  <NewGameDialog {settings} canCancel={started} onStart={startGame} onCancel={() => (showNewGame = false)} />
+  <NewGameDialog {settings} canCancel={started} onStart={startGame} onCancel={() => (showNewGame = false)} {resumable} onResume={resumeLatest} />
 {/if}
 {#if promotion}
   <PromotionDialog color={playerColor} onPick={onPromotion} />
