@@ -76,6 +76,25 @@ Die Partiedaten für die Ansicht „Eröffnungen“ kommen als eigenes Paket
    Bricht die Verbindung ab, die Seite **Daten** neu laden: der Import läuft dort weiter, wo er war.
 5. Danach kann das Datenpaket unter Updates/Daten gelöscht werden, um Platz zu sparen.
 
+## Eröffnungsdatenbank aktualisieren (neues Datenpaket bauen)
+
+Ein- bis zweimal im Jahr reicht. Das Paket wird auf dem Mac gebaut, im Ordner `Dokumente/schach`.
+
+1. Im Finder `Dokumente/schach` öffnen und **„Eröffnungen aktualisieren.command“** doppelklicken.
+   Beim allerersten Mal fragt macOS evtl. nach: Rechtsklick → **Öffnen** → **Öffnen**.
+2. Ein Terminal-Fenster zeigt den Fortschritt. Es lädt die Lichess-Partien des vorletzten Monats
+   (2 Mio. Partien, Elo-Schnitt ab 1600, ohne Bullet) und alle Meisterpartien aus „The Week in Chess“ ab
+   Ausgabe 920 (beide Elo ab 2200) und zählt daraus für jede Stellung die gespielten Züge und Ergebnisse.
+   Dauer insgesamt etwa 2–3 Stunden; der Mac geht in der Zeit nicht in den Ruhezustand.
+   Wurde in den letzten 14 Tagen schon geladen, fragt das Fenster, ob die Downloads wiederverwendet werden
+   sollen (Enter = ja). Das spart Zeit, wenn ein Lauf abgebrochen ist.
+3. Am Ende öffnet sich der Finder mit `Datenpakete/schach-eroeffnungen-JJJJ.MM.zip`. Dieses Paket einspielen
+   wie im Abschnitt oben beschrieben (FTP nach `schach/_intern/updates/`, dann Verwaltung → Daten).
+4. Bei einem Fehler steht das Protokoll in `werkzeuge/protokoll-JJJJ.MM.txt`.
+
+Die Downloads (`werkzeuge/*.tsv.gz`, zusammen ca. 300 MB) und alte Pakete in `Datenpakete/` dürfen danach
+gelöscht werden.
+
 ## Wenn etwas klemmt
 
 - **Seite zeigt dauerhaft „Wartungspause“:** Auf der Wartungsseite den Link zur Verwaltung nehmen

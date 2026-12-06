@@ -38,6 +38,10 @@ docs/ANLEITUNG.md      Installation und Updates für den Betreiber
 
 ## Datenpaket Eröffnungsdatenbank erstellen
 
+Betreiber: auf dem Mac `tools/mac/Eröffnungen aktualisieren.command` (liegt dort in `Dokumente/schach`,
+daneben `werkzeuge/` mit `hole_daten.py` und `explorer_build.py`) per Doppelklick; erledigt die Schritte unten
+mit den Schwellen `--meister-min 3 1 --online-min 6 2`. Siehe docs/ANLEITUNG.md.
+
 1. Partien holen (auf einem Rechner mit freiem Internet): `python3 tools/hole_daten.py online` und
    `… meister` (`tools/hole_daten.py`). Ergebnis: `online.tsv.gz`, `meister.tsv.gz`.
 2. `python3 tools/explorer_build.py --meister meister.tsv.gz --online online.tsv.gz --version JJJJ.MM`
