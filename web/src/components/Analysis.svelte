@@ -707,10 +707,14 @@
 
     {#if hidden}
       <div class="notation versteckt" aria-label="Notation ausgeblendet">
-        <p>
-          Notation, Kommentare und Engine sind ausgeblendet. Finde den besten Zug auf dem Brett,
-          {view.turn === 'white' ? 'Weiß' : 'Schwarz'} ist am Zug.
-        </p>
+        {#if view.end || (feedback?.ok && !current.children[0])}
+          <p>Notation, Kommentare und Engine sind ausgeblendet.</p>
+        {:else}
+          <p>
+            Notation, Kommentare und Engine sind ausgeblendet. Finde den besten Zug auf dem Brett,
+            {view.turn === 'white' ? 'Weiß' : 'Schwarz'} ist am Zug.
+          </p>
+        {/if}
         {#if feedback}
           <p class="rueckmeldung" class:falsch={!feedback.ok} role="status" aria-live="polite">{feedback.text}</p>
         {:else if current !== tree.root}
