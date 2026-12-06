@@ -217,16 +217,22 @@ final class Auth
     public static function logoutEverywhere(bool $keepCurrent): void
     {
         self::startSession();
-        if (self::tokenTableReady()) {
-            Db::get()->exec('DELETE FROM ' . self::TOKEN_TABLE);
-        }
+        self::invalidateAll();
         self::forgetCookie();
-        Config::set('session_epoch', self::epoch() + 1);
         if ($keepCurrent) {
             self::markSession();
         } else {
             self::logout();
         }
+    }
+
+    /** Macht alle Sitzungen und Tokens ungültig, ohne die laufende Anfrage anzufassen. */
+    public static function invalidateAll(): void
+    {
+        if (self::tokenTableReady()) {
+            Db::get()->exec('DELETE FROM ' . self::TOKEN_TABLE);
+        }
+        Config::set('session_epoch', self::epoch() + 1);
     }
 
     // ---------- CSRF ----------

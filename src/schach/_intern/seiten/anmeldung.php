@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use Schach\{Auth, Http, Layout};
+use Schach\{Auth, Config, Http, Layout, Log};
 
 defined('SCHACH') || exit;
 
@@ -10,6 +10,23 @@ defined('SCHACH') || exit;
  */
 
 $error = null;
+$notice = null;
+
+// Passwort vergessen: neues Passwort per FTP als _intern/passwort-neu.txt hochladen und diese Seite neu laden.
+$resetFile = SCHACH_INTERN . '/passwort-neu.txt';
+if (is_file($resetFile)) {
+    $pw = trim((string) file_get_contents($resetFile));
+    if (!@unlink($resetFile)) {
+        $error = 'Die Datei passwort-neu.txt konnte nicht gelöscht werden. Bitte per FTP löschen; das Passwort wurde nicht geändert.';
+    } elseif (mb_strlen($pw) < 10) {
+        $error = 'Das Passwort in passwort-neu.txt war kürzer als 10 Zeichen und wurde nicht übernommen.';
+    } else {
+        Config::set('admin_hash', password_hash($pw, PASSWORD_DEFAULT));
+        Auth::invalidateAll();
+        Log::write('passwort', 'ok', 'Passwort per FTP-Datei zurückgesetzt, alle Geräte abgemeldet');
+        $notice = 'Das Passwort aus passwort-neu.txt ist jetzt aktiv. Die Datei wurde gelöscht.';
+    }
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login') {
     $error = Auth::checkCsrf()
         ? Auth::attempt((string) ($_POST['password'] ?? ''), !empty($_POST['remember']))
@@ -24,6 +41,7 @@ $p = (string) ($_GET['p'] ?? $_POST['p'] ?? '');
 Layout::$mainClass = 'anmelden';
 Layout::page('Anmelden',
     ($error ? '<div class="meldung fehler">' . e($error) . '</div>' : '')
+    . ($notice ? '<div class="meldung ok">' . e($notice) . '</div>' : '')
     . '<p class="hinweis">Diese Schachplattform ist privat.</p>'
     . '<form method="post" action="' . e(Http::basePath()) . '" class="formular">' . Auth::csrfField()
     . '<input type="hidden" name="action" value="login">'

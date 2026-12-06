@@ -9,6 +9,8 @@
 - Brett und Verwaltung sind zusammengeführt: ein gemeinsames Menü mit Spielen, Analyse, Eröffnungen,
   Verwaltung und Abmelden. Die alte Adresse /schach/admin/ leitet nur noch weiter.
 - Die Links zu Impressum und Datenschutz und die Einstellung dafür sind entfallen.
+- Passwort vergessen: Datei `passwort-neu.txt` mit dem neuen Passwort per FTP nach `schach/_intern/` laden
+  und die Seite neu laden (siehe Anleitung).
 - Suchmaschinen werden angewiesen, nichts von der Plattform aufzunehmen.
 - Nach dem Einspielen musst du dich einmal neu anmelden.
 

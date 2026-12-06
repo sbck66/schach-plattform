@@ -350,6 +350,17 @@ def main() -> None:
     st, html, _ = c.get("/?p=anmeldung")
     st, html, _ = c.post("/", {"csrf": csrf(html), "action": "password", "old": "Laeufer-c4-2026", "new": "Springer-e4-2026", "new2": "Springer-e4-2026"})
     check("Passwort geändert" in html, "eigene Sitzung bleibt, Passwort zurückgesetzt")
+    reset = web / "_intern/passwort-neu.txt"
+    sh("sudo", "-n", "sh", "-c", f"echo 'Turm-h1-Neu-2026' > {reset} && chown www-data {reset}")
+    c5 = Client(a.base)
+    st, html, _ = c5.get("/")
+    check("ist jetzt aktiv" in html and not reset.exists(), "Passwort per FTP-Datei zurückgesetzt, Datei gelöscht")
+    check("Diese Schachplattform ist privat" in c.get("/")[1], "Zurücksetzen meldet alle Geräte ab")
+    st, html, _ = c5.post("/", {"csrf": csrf(html), "action": "login", "password": "Turm-h1-Neu-2026"})
+    check('id="app"' in html, "Anmeldung mit dem neuen Passwort")
+    sh("sudo", "-n", "sh", "-c", f"echo 'Springer-e4-2026' > {reset} && chown www-data {reset}")
+    c5.get("/?p=abmelden")
+    login(c, False)
 
     print("Protokoll")
     st, html, _ = c.get("/?p=log")

@@ -73,6 +73,17 @@ def new_game(page: Page, level: int, color: str = "Weiß", time_control: str = "
     page.get_by_role("button", name="Partie starten").click()
 
 
+def login(page: Page, base: str, remember: bool = False, shot: Path | None = None) -> None:
+    page.goto(base + "/")
+    page.wait_for_selector("input[name=password]")
+    if shot:
+        page.screenshot(path=shot)
+    page.fill("input[name=password]", "Springer-e4-2026")
+    if remember:
+        page.check("input[name=remember]")
+    page.get_by_role("button", name="Anmelden").click()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", required=True)
@@ -89,8 +100,13 @@ def main() -> None:
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         page.on("pageerror", lambda e: errors.append(str(e)))
 
-        print("Laden")
+        print("Anmelden")
         page.goto(a.base + "/")
+        check(page.locator("#ng-title").count() == 0 and page.locator("input[name=password]").count() == 1,
+              "ohne Anmeldung nur die Anmeldeseite")
+        login(page, a.base, remember=True, shot=out / "00-anmelden.png")
+
+        print("Laden")
         page.wait_for_selector("#ng-title")
         check(page.title().startswith("Schach"), "Seite lädt, Dialog „Neue Partie“ erscheint")
         page.screenshot(path=out / "01-neue-partie.png")
@@ -313,11 +329,20 @@ def main() -> None:
         page.wait_for_timeout(300)
         check("C65" in page.locator(".analyse .eroeffnung").inner_text(), "Analyse zeigt den Eröffnungsnamen")
 
+        print("Verwaltung im Menü")
+        page.locator("header nav a", has_text="Verwaltung").click()
+        page.wait_for_selector("text=Installierte Version")
+        check(page.locator("nav.unter a.aktiv").inner_text() == "Übersicht", "Verwaltung öffnet sich mit Übersicht")
+        page.screenshot(path=out / "09-verwaltung.png")
+        page.locator("header nav a", has_text="Analyse").click()
+        page.wait_for_selector("main.analyse:visible")
+        check(page.locator("header nav a.aktiv").inner_text() == "Analyse", "zurück zur Analyse über das Menü")
+
         check(not errors, "keine Fehler in der Browser-Konsole" + (f": {errors}" if errors else ""))
 
         print("Handy")
         m = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
-        m.goto(a.base + "/")
+        login(m, a.base)
         m.wait_for_selector("#ng-title")
         m.screenshot(path=out / "04-handy-dialog.png")
         m.get_by_role("button", name="Partie starten").click()

@@ -8,12 +8,14 @@ Eröffnungen mit eigener Datenbank trainieren. Läuft auf einfachem PHP/MySQL-We
 
 ```
 src/schach/            wird 1:1 als Ordner "schach" auf den Webspace geladen
-├─ index.php           Startseite (ab 0.2: Spiel-Oberfläche)
+├─ index.php           einziger Einstieg: Anmeldung, App (app.html), Verwaltung (?p=…)
 ├─ install/            Installer, sperrt sich nach der Einrichtung
-├─ admin/              Verwaltung: Updates, Sicherungen, Protokoll
+├─ admin/              leitet nur noch alte Lesezeichen weiter (seit 2.0)
 ├─ api/                JSON-Schnittstellen
 └─ _intern/            per .htaccess gesperrt
    ├─ app/             PHP-Klassen (Namespace Schach\)
+   ├─ seiten/          Anmeldung und Verwaltung (von index.php eingebunden)
+   ├─ sitzungen/       Sitzungsdateien (zur Laufzeit angelegt, nicht im Repo)
    ├─ migrations/      0001_name.sql (+ optional 0001_name.down.sql)
    ├─ VERSION          aktuelle Version
    ├─ updates/         hochgeladene Pakete (nicht im Repo)

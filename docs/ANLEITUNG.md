@@ -12,14 +12,27 @@
    von sbck.de liegt. Wichtig: auch die unsichtbaren `.htaccess`-Dateien mit hochladen
    (in FileZilla: Server → Anzeige versteckter Dateien erzwingen).
 5. **Installer:** https://sbck.de/schach/install/ öffnen. Die Systemprüfung muss überall grün oder gelb
-   sein, insbesondere „Interner Ordner von außen gesperrt“. Dann Datenbankdaten und ein
-   Admin-Passwort (mindestens 10 Zeichen) eingeben und auf „Installieren“ klicken.
-6. **Fertig:** Der Installer sperrt sich danach selbst. Die Verwaltung liegt unter
-   https://sbck.de/schach/admin/
+   sein, insbesondere „Interner Ordner von außen gesperrt“. Dann Datenbankdaten und dein
+   Passwort (mindestens 10 Zeichen) eingeben und auf „Installieren“ klicken.
+6. **Fertig:** Der Installer sperrt sich danach selbst. Unter https://sbck.de/schach mit dem Passwort
+   anmelden. Die Verwaltung ist der Menüpunkt **Verwaltung** oben.
+
+## Anmelden (ab 2.0)
+
+Die Plattform ist privat. Ohne Anmeldung ist nur die Anmeldeseite zu sehen.
+
+- **Angemeldet bleiben:** Haken auf der Anmeldeseite setzen. Dann bleibt das Gerät 30 Tage angemeldet,
+  auch nach einem Neustart des Browsers. Ohne Haken endet die Anmeldung, wenn der Browser geschlossen wird
+  oder 8 Stunden lang nichts passiert.
+- **Überall abmelden:** Verwaltung → **Anmeldung** → „Überall abmelden“. Beendet alle Anmeldungen auf allen
+  Geräten. Ein neues Passwort (ebenfalls unter Anmeldung) meldet alle anderen Geräte ab.
+- **Passwort vergessen:** Eine Textdatei `passwort-neu.txt` mit dem neuen Passwort (mindestens 10 Zeichen)
+  per FTP in den Ordner `schach/_intern/` laden und https://sbck.de/schach neu laden. Das Passwort ist dann
+  aktiv, die Datei wird automatisch gelöscht und alle Geräte werden abgemeldet.
 
 ## Update einspielen
 
-1. Unter https://sbck.de/schach/admin/ anmelden → **Updates**.
+1. Unter https://sbck.de/schach anmelden → **Verwaltung** → **Updates**.
 2. Die ZIP-Datei `schach-update-<version>.zip` auswählen und **Hochladen**.
    Ist sie größer als das angezeigte Upload-Limit, per FTP nach `schach/_intern/updates/` laden;
    sie erscheint dann in der Liste.
@@ -53,8 +66,8 @@ Die Partiedaten für die Ansicht „Eröffnungen“ kommen als eigenes Paket
 
 ## Wenn etwas klemmt
 
-- **Seite zeigt dauerhaft „Wartungspause“:** In der Verwaltung → Übersicht → „Wartungsmodus ausschalten“.
+- **Seite zeigt dauerhaft „Wartungspause“:** Auf der Wartungsseite den Link zur Verwaltung nehmen
+  (oder https://sbck.de/schach/?p=home öffnen) → Übersicht → „Wartungsmodus ausschalten“.
   Notfalls per FTP die Datei `schach/_intern/maintenance.flag` löschen.
-- **Admin-Passwort vergessen:** Per FTP `schach/_intern/config.php` herunterladen, sichern, und
-  mir Bescheid geben; ich schicke ein kleines Skript zum Zurücksetzen.
+- **Passwort vergessen:** siehe „Anmelden“ oben (Datei `passwort-neu.txt`).
 - **Protokoll:** Verwaltung → Protokoll zeigt alle Updates, Rücksetzungen und Fehlversuche beim Anmelden.

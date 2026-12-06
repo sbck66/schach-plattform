@@ -11,3 +11,4 @@ __pycache__/
 /tests/.run/
 /web/node_modules/
 /src/schach/_intern/sitzungen/
+/src/schach/_intern/passwort-neu.txt

@@ -39,9 +39,10 @@ NEVER_IN_UPDATE = (
     "_intern/backups/",
     "_intern/staging/",
     "_intern/sitzungen/",
+    "_intern/passwort-neu.txt",
 )
 NEVER_IN_INSTALL = ("_intern/config.php", "_intern/maintenance.flag", "_intern/update.lock", "_intern/staging/",
-                    "_intern/sitzungen/")
+                    "_intern/sitzungen/", "_intern/passwort-neu.txt")
 
 
 def git(*args: str, binary: bool = False):
