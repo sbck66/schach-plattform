@@ -129,7 +129,8 @@ header .logo {
 }
 header nav {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
 }
 header nav span,
 header nav a {

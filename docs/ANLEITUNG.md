@@ -30,6 +30,18 @@ Die Plattform ist privat. Ohne Anmeldung ist nur die Anmeldeseite zu sehen.
   per FTP in den Ordner `schach/_intern/` laden und https://sbck.de/schach neu laden. Das Passwort ist dann
   aktiv, die Datei wird automatisch gelöscht und alle Geräte werden abgemeldet.
 
+## Mensch gegen Mensch (ab 2.3)
+
+- **Vorher einmal einstellen:** Verwaltung → **Einstellungen** → Spielername (so heißt du beim Gegner, sonst
+  „Gastgeber“) und E-Mail-Adresse für Benachrichtigungen. Mit „Test-Mail senden“ prüfen, ob Mails ankommen
+  (auch im Spam-Ordner nachsehen). Absender ist `schach@sbck.de`.
+- **Online spielen:** Mensch gegen Mensch → „Einladungslink erstellen“ → Link kopieren und z. B. per
+  Messenger schicken. Wer den Link hat, kann mitspielen; also nur an deinen Gegner geben. Eine Partie, die
+  nicht mehr gebraucht wird, in der Liste mit ✕ löschen; der Link ist dann ungültig.
+- **Fernschach:** Beim Erstellen „Fernschach“ und die Tage pro Zug wählen. Dein Gegner kann beim Beitreten
+  seine E-Mail-Adresse angeben und wird dann benachrichtigt, wenn er am Zug ist. Die Frist wird geprüft, sobald
+  einer von euch die Partie öffnet.
+
 ## Update einspielen
 
 1. Unter https://sbck.de/schach anmelden → **Verwaltung** → **Updates**.

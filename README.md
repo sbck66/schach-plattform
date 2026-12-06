@@ -22,6 +22,7 @@ src/schach/            wird 1:1 als Ordner "schach" auf den Webspace geladen
    └─ backups/         automatische Sicherungen (nicht im Repo)
 tools/build.py         baut Installations- und Update-ZIPs
 tests/e2e.py           End-to-End-Test gegen Apache + PHP + MySQL
+tests/regeln_test.php  Schachregeln des Servers (Perft, Matt, Remis), läuft ohne Datenbank
 docs/ANLEITUNG.md      Installation und Updates für den Betreiber
 ```
 
@@ -47,6 +48,7 @@ docs/ANLEITUNG.md      Installation und Updates für den Betreiber
 ## Tests
 
 ```
+php tests/regeln_test.php
 python3 tests/e2e.py --base http://localhost/schach --webroot /var/www/html/schach \
     --db-name schach_test --db-user schach --db-pass geheim123
 ```

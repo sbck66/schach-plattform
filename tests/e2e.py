@@ -310,6 +310,12 @@ def main() -> None:
     print("Meine Partien (Schnittstelle)")
     st, html, _ = c.get("/")
     token = re.search(r'<meta name="csrf" content="([0-9a-f]+)"', html).group(1)
+    def papi_url(url: str, body: dict, tok: str | None, cl: Client):
+        h = {"Content-Type": "application/json"}
+        if tok:
+            h["X-CSRF-Token"] = tok
+        st, b, _ = cl.req(url, json.dumps(body).encode(), h)
+        return st, json.loads(b)
     def papi(body: dict, tok: str | None = token, cl: Client = c):
         h = {"Content-Type": "application/json"}
         if tok:
@@ -363,6 +369,84 @@ def main() -> None:
     st, r = papi({"aktion": "loeschen", "ids": [sid, 999999]})
     check(r["geloescht"] == 1, "Löschen")
     check(json.loads(c.get("/api/partien.php?aktion=liste")[1])["gesamt"] == 4, "noch 4 Partien (3 + Sammlung)")
+
+    print("Mensch gegen Mensch (online)")
+    def host(body: dict):
+        return papi_url("/api/duell.php", body, token, c)
+    def gast(t: str, body: dict, cl: Client):
+        return papi_url("/api/duell.php", {"t": t, **body}, None, cl)
+    st, r = host({"aktion": "erstellen", "farbe": "w", "modus": "ohne"})
+    d1 = r["partie"]
+    tok1 = d1["link"].split("?spiel=")[1]
+    check(st == 200 and d1["meineFarbe"] == "w" and len(tok1) == 32, "Online-Partie mit Einladungslink angelegt")
+    g = Client(a.base)
+    st, html, _ = g.get("/?spiel=" + tok1)
+    check(st == 200 and f'<meta name="gast" content="{tok1}">' in html and '<meta name="csrf"' not in html, "Gast öffnet den Link ohne Anmeldung")
+    check(g.get("/?spiel=" + "0" * 32)[0] == 404, "falscher Link: 404")
+    check(g.get("/api/partien.php?aktion=liste")[0] == 401 and g.get("/api/duell.php?aktion=liste")[0] == 401, "Gast sieht sonst nichts")
+    st, body, _ = g.get("/api/duell.php?t=" + tok1)
+    v = json.loads(body)["partie"]
+    check(v["meineFarbe"] == "b" and v["id"] is None and "link" not in v and not v["gastBeigetreten"], "Gastsicht ohne interne Daten")
+    check(gast(tok1, {"aktion": "ziehen", "uci": "e7e5"}, g)[0] == 400, "Gast muss erst beitreten")
+    st, r = gast(tok1, {"aktion": "beitreten", "name": "Anna"}, g)
+    check(st == 200 and r["partie"]["schwarz"] == "Anna", "Gast tritt mit Namen bei")
+    st, r = gast(tok1, {"aktion": "ziehen", "uci": "e7e5"}, g)
+    check(st == 400 and "nicht am Zug" in r["error"], "Zug außer der Reihe abgelehnt")
+    st, r = host({"aktion": "ziehen", "id": d1["id"], "uci": "f2f3", "ply": 0})
+    check(st == 200 and r["partie"]["zuege"] == ["f2f3"], "Betreiber zieht")
+    st, r = gast(tok1, {"aktion": "ziehen", "uci": "e7e4"}, g)
+    check(st == 400 and "nicht erlaubt" in r["error"], "illegaler Zug vom Server abgelehnt")
+    st, r = gast(tok1, {"aktion": "ziehen", "uci": "e7e5", "ply": 0}, g)
+    check(st == 400 and "geändert" in r["error"], "veraltete Stellung erkannt")
+    gast(tok1, {"aktion": "ziehen", "uci": "e7e5", "ply": 1}, g)
+    host({"aktion": "ziehen", "id": d1["id"], "uci": "g2g4"})
+    st, r = gast(tok1, {"aktion": "ziehen", "uci": "d8h4"}, g)
+    check(r["partie"]["status"] == "beendet" and r["partie"]["ergebnis"] == "0-1" and r["partie"]["grund"] == "matt", "Matt vom Server erkannt")
+    check(host({"aktion": "ziehen", "id": d1["id"], "uci": "a2a3"})[0] == 400, "nach Partieende keine Züge mehr")
+
+    st, r = host({"aktion": "erstellen", "farbe": "b", "modus": "uhr", "minuten": 1, "inkrement": 2})
+    d2 = r["partie"]; tok2 = d2["link"].split("?spiel=")[1]
+    gast(tok2, {"aktion": "beitreten", "name": "Bernd"}, g)
+    gast(tok2, {"aktion": "ziehen", "uci": "e2e4"}, g)
+    st, r = host({"aktion": "ziehen", "id": d2["id"], "uci": "e7e5"})
+    check(r["partie"]["uhrLaeuft"] == "w" and r["partie"]["uhrWeiss"] <= 60000, "Uhr läuft ab dem zweiten Halbzug")
+    gast(tok2, {"aktion": "ziehen", "uci": "g1f3"}, g)
+    st, body, _ = c.get(f"/api/duell.php?id={d2['id']}")
+    check(json.loads(body)["partie"]["uhrWeiss"] > 60000, "Inkrement gutgeschrieben")
+    sh("sudo", "-n", "mysql", a.db_name, "-e", f"UPDATE duell SET zug_zeit = zug_zeit - 70000 WHERE id = {d2['id']}")
+    st, body, _ = g.get("/api/duell.php?t=" + tok2)
+    v = json.loads(body)["partie"]
+    check(v["status"] == "beendet" and v["grund"] == "zeit" and v["ergebnis"] == "1-0", "Zeitüberschreitung vom Server erkannt")
+
+    st, r = host({"aktion": "erstellen", "farbe": "zufall", "modus": "fern", "tage": 1})
+    d3 = r["partie"]; tok3 = d3["link"].split("?spiel=")[1]
+    check(r["partie"]["modus"] == "fern" and r["partie"]["tage"] == 1, "Fernschachpartie angelegt")
+    check(gast(tok3, {"aktion": "beitreten", "name": "Carla", "email": "keine-mail"}, g)[0] == 400, "ungültige E-Mail abgelehnt")
+    gast(tok3, {"aktion": "beitreten", "name": "Carla", "email": "carla@example.org"}, g)
+    st, r = host({"aktion": "remis", "id": d3["id"], "was": "anbieten"})
+    check(r["partie"]["remis"] == d3["meineFarbe"], "Remis angeboten")
+    st, r = gast(tok3, {"aktion": "remis", "was": "annehmen"}, g)
+    check(r["partie"]["ergebnis"] == "1/2-1/2" and r["partie"]["grund"] == "remis", "Remis angenommen")
+
+    st, r = host({"aktion": "erstellen", "farbe": "w", "modus": "fern", "tage": 2})
+    d4 = r["partie"]; tok4 = d4["link"].split("?spiel=")[1]
+    gast(tok4, {"aktion": "beitreten", "name": "Dirk"}, g)
+    host({"aktion": "ziehen", "id": d4["id"], "uci": "d2d4"})
+    st, r = gast(tok4, {"aktion": "ziehen", "uci": "d7d5"}, g)
+    check(r["partie"]["frist"] and r["partie"]["frist"] - r["partie"]["serverZeit"] > 47 * 3600000, "Frist von 2 Tagen läuft")
+    sh("sudo", "-n", "mysql", a.db_name, "-e", f"UPDATE duell SET zug_zeit = zug_zeit - 3 * 86400000 WHERE id = {d4['id']}")
+    v = json.loads(c.get(f"/api/duell.php?id={d4['id']}")[1])["partie"]
+    check(v["grund"] == "frist" and v["ergebnis"] == "0-1", "Fristüberschreitung im Fernschach")
+    st, r = host({"aktion": "erstellen", "farbe": "w", "modus": "ohne"})
+    d5 = r["partie"]
+    st, r = gast(d5["link"].split("?spiel=")[1], {"aktion": "beitreten", "name": "Eva"}, g)
+    st, r = gast(d5["link"].split("?spiel=")[1], {"aktion": "aufgeben"}, g)
+    check(r["partie"]["ergebnis"] == "1-0" and r["partie"]["grund"] == "aufgabe", "Gast gibt auf")
+    l = json.loads(c.get("/api/duell.php?aktion=liste")[1])["partien"]
+    check(len(l) == 5 and all(x["status"] == "beendet" for x in l), "Übersicht aller Online-Partien")
+    host({"aktion": "loeschen", "id": d5["id"]})
+    check(g.get("/api/duell.php?t=" + d5["link"].split("?spiel=")[1])[0] == 404, "gelöschte Partie: Link ungültig")
+    check(host({"aktion": "erstellen", "modus": "fern", "tage": 4})[0] == 400, "ungültige Frist abgelehnt")
 
     print("Quelltext")
     st, body, _ = c.get("/?p=quelltext")

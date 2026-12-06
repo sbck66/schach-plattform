@@ -26,7 +26,7 @@
   }
   let { active, onOpen, onResume }: Props = $props();
 
-  const ART_LABEL: Record<string, string> = { spiel: 'Gegen Computer', analyse: 'Analyse', import: 'Importiert', sammlung: 'Sammlung' };
+  const ART_LABEL: Record<string, string> = { spiel: 'Gegen Computer', analyse: 'Analyse', import: 'Importiert', sammlung: 'Sammlung', mensch: 'Mensch gegen Mensch' };
   const ERGEBNIS_LABEL: Record<string, string> = { '1-0': '1–0', '0-1': '0–1', '1/2-1/2': '½–½', '*': '–' };
 
   let q = $state('');
@@ -224,6 +224,7 @@
     <select bind:value={art} onchange={filterChanged} aria-label="Art">
       <option value="">Alle Arten</option>
       <option value="spiel">Gegen Computer</option>
+      <option value="mensch">Mensch gegen Mensch</option>
       <option value="analyse">Analysen</option>
       <option value="sammlung">Sammlungen</option>
       <option value="import">Importiert</option>

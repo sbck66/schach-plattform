@@ -15,7 +15,8 @@ export type EndReason =
   | 'fiftyMoves'
   | 'timeout'
   | 'timeoutVsInsufficient'
-  | 'resign';
+  | 'resign'
+  | 'agreement';
 
 export interface Outcome {
   winner?: Color;
@@ -130,6 +131,11 @@ export class Game {
     if (!this.isOver) this.outcome = { winner: opposite(color), reason: 'resign' };
   }
 
+  /** Remis nach Vereinbarung */
+  agree(): void {
+    if (!this.isOver) this.outcome = { reason: 'agreement' };
+  }
+
   /** Zeit abgelaufen: Verlust, außer der Gegner kann gar nicht mehr mattsetzen (FIDE 6.9). */
   flag(color: Color): void {
     if (this.isOver) return;
@@ -189,6 +195,7 @@ export const outcomeText = (o: Outcome): string => {
     timeout: 'durch Zeitüberschreitung',
     timeoutVsInsufficient: 'Zeit abgelaufen, aber der Gegner kann nicht mehr mattsetzen',
     resign: 'durch Aufgabe',
+    agreement: 'nach Vereinbarung',
   };
   return `${who} – ${why[o.reason]}`;
 };

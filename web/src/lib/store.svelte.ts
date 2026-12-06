@@ -1,3 +1,4 @@
+import type { Art } from './partien';
 /** Gemeinsamer Zustand für alle Ansichten. */
 import { loadSettings, saveSettings, type Settings } from './settings';
 import { setSound } from './sound';
@@ -17,7 +18,7 @@ export interface Handoff {
   headers: Map<string, string>;
   /** Gespeicherte Partie aus „Meine Partien“ (PGN mit Varianten) */
   pgn?: string;
-  doc?: { id: number; titel: string; art: 'spiel' | 'analyse' | 'import' | 'sammlung' };
+  doc?: { id: number; titel: string; art: Art };
 }
 
 export const handoff: { game?: Handoff } = {};

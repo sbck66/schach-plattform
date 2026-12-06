@@ -3,13 +3,14 @@
   import Analysis from './components/Analysis.svelte';
   import Explorer from './components/Explorer.svelte';
   import Partien from './components/Partien.svelte';
+  import Mensch from './components/Mensch.svelte';
   import type { Partie } from './lib/partien';
   import AboutDialog from './components/AboutDialog.svelte';
   import SettingsDialog from './components/SettingsDialog.svelte';
   import { applyTheme, BOARD_THEMES, effectiveTheme } from './lib/settings';
   import { settings, persistSettings, type Handoff } from './lib/store.svelte';
 
-  type Route = 'spielen' | 'analyse' | 'eroeffnungen' | 'partien';
+  type Route = 'spielen' | 'mensch' | 'analyse' | 'eroeffnungen' | 'partien';
   const fromHash = (): Route =>
     location.hash.startsWith('#/analyse')
       ? 'analyse'
@@ -17,12 +18,15 @@
         ? 'eroeffnungen'
         : location.hash.startsWith('#/partien')
           ? 'partien'
-          : 'spielen';
+          : location.hash.startsWith('#/mensch')
+            ? 'mensch'
+            : 'spielen';
   const TITLES: Record<Route, string> = {
     spielen: 'Schach – gegen den Computer spielen',
     analyse: 'Schach – Partie analysieren',
     eroeffnungen: 'Schach – Eröffnungsdatenbank',
     partien: 'Schach – Meine Partien',
+    mensch: 'Schach – Mensch gegen Mensch',
   };
 
   let route = $state<Route>(fromHash());
@@ -63,6 +67,8 @@
   });
   let incoming = $state.raw<Handoff | undefined>();
   let resume = $state.raw<Partie | undefined>();
+  let resumeMensch = $state.raw<Partie | undefined>();
+  let menschVisited = $state(fromHash() === 'mensch');
   let partienVisited = $state(fromHash() === 'partien');
   let analysisVisited = $state(fromHash() === 'analyse');
   let explorerVisited = $state(fromHash() === 'eroeffnungen');
@@ -71,6 +77,7 @@
     if (route === 'analyse') analysisVisited = true;
     if (route === 'eroeffnungen') explorerVisited = true;
     if (route === 'partien') partienVisited = true;
+    if (route === 'mensch') menschVisited = true;
     document.title = TITLES[route];
   });
 
@@ -85,6 +92,11 @@
   }
 
   function resumeSaved(p: Partie) {
+    if (p.art === 'mensch') {
+      resumeMensch = p;
+      location.hash = '#/mensch';
+      return;
+    }
     resume = p;
     location.hash = '#/';
   }
@@ -99,6 +111,7 @@
     <a class="logo" href="#/">&#9822; Schach</a>
     <nav aria-label="Bereiche">
       <a href="#/" class:aktiv={route === 'spielen'} aria-current={route === 'spielen' ? 'page' : undefined}>Spielen</a>
+      <a href="#/mensch" class:aktiv={route === 'mensch'} aria-current={route === 'mensch' ? 'page' : undefined}>Mensch gegen Mensch</a>
       <a href="#/analyse" class:aktiv={route === 'analyse'} aria-current={route === 'analyse' ? 'page' : undefined}>Analyse</a>
       <a href="#/eroeffnungen" class:aktiv={route === 'eroeffnungen'} aria-current={route === 'eroeffnungen' ? 'page' : undefined}>Eröffnungen</a>
       <a href="#/partien" class:aktiv={route === 'partien'} aria-current={route === 'partien' ? 'page' : undefined}>Meine Partien</a>
@@ -117,6 +130,11 @@
   <div class="ansicht" hidden={route !== 'spielen'}>
     <Play {onAnalyze} active={route === 'spielen'} {resume} onResumeTaken={() => (resume = undefined)} />
   </div>
+  {#if menschVisited}
+    <div class="ansicht" hidden={route !== 'mensch'}>
+      <Mensch active={route === 'mensch'} resume={resumeMensch} onResumeTaken={() => (resumeMensch = undefined)} {onAnalyze} />
+    </div>
+  {/if}
   {#if analysisVisited}
     <div class="ansicht" hidden={route !== 'analyse'}>
       <Analysis active={route === 'analyse'} {incoming} onIncomingTaken={() => (incoming = undefined)} />

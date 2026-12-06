@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use Schach\{Auth, Config, DataImport, Db, Http, Layout, Log, Maintenance, Migrator, Package, Updater, Version};
+use Schach\{Auth, Config, DataImport, Db, Duelle, Http, Layout, Log, Mailer, Maintenance, Migrator, Package, Updater, Version};
 
 defined('SCHACH') || exit;
 
@@ -18,6 +18,7 @@ $nav = [
     "$self?p=data" => 'Daten',
     "$self?p=backups" => 'Sicherungen',
     "$self?p=log" => 'Protokoll',
+    "$self?p=einstellungen" => 'Einstellungen',
     "$self?p=anmeldung" => 'Anmeldung',
 ];
 $home = "$self?p=home";
@@ -106,6 +107,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 Log::write('passwort', 'ok', 'Passwort geändert, alle anderen Geräte abgemeldet');
                 Layout::flash('ok', 'Passwort geändert. Alle anderen Geräte wurden abgemeldet.');
                 Http::redirect("$self?p=anmeldung");
+            case 'einstellungen':
+                $name = trim((string) ($_POST['spielername'] ?? ''));
+                $mail = trim((string) ($_POST['mail_an'] ?? ''));
+                if (mb_strlen($name) > 60) {
+                    throw new RuntimeException('Der Name darf höchstens 60 Zeichen haben.');
+                }
+                if ($mail !== '' && !Mailer::valid($mail)) {
+                    throw new RuntimeException('Die E-Mail-Adresse ist ungültig.');
+                }
+                Config::set('spielername', $name);
+                Config::set('mail_an', $mail);
+                Layout::flash('ok', 'Gespeichert.');
+                Http::redirect("$self?p=einstellungen");
+            case 'testmail':
+                $mail = (string) Config::get('mail_an', '');
+                if (!Mailer::valid($mail)) {
+                    throw new RuntimeException('Bitte zuerst eine E-Mail-Adresse speichern.');
+                }
+                if (Mailer::send($mail, 'Test der Schachplattform', 'Diese E-Mail kam von deiner Schachplattform. Benachrichtigungen funktionieren.')) {
+                    Layout::flash('ok', "Test-E-Mail an $mail verschickt. Bitte auch im Spam-Ordner nachsehen.");
+                } else {
+                    Layout::flash('fehler', 'Der Server hat die E-Mail nicht angenommen. Beim Webhoster prüfen, ob PHP-mail() erlaubt ist.');
+                }
+                Http::redirect("$self?p=einstellungen");
             case 'logout_all':
                 Auth::logoutEverywhere(false);
                 Log::write('login', 'ok', 'Überall abgemeldet');
@@ -121,6 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'rollback', 'delete_backup' => "$self?p=backups",
             'upload', 'delete_package' => "$self?p=updates",
             'password' => "$self?p=anmeldung",
+            'einstellungen', 'testmail' => "$self?p=einstellungen",
             default => $home,
         };
         Http::redirect($back);
@@ -335,6 +361,19 @@ switch ($page) {
             $rows ? '<table class="liste"><tr><th>Zeit</th><th>Aktion</th><th>Status</th><th>Version</th><th>Meldung</th></tr>' . $rows . '</table>'
                 : '<p>Noch keine Einträge.</p>',
             $nav, "$self?p=log");
+        exit;
+
+    case 'einstellungen':
+        Layout::page('Einstellungen',
+            '<h2>Mensch gegen Mensch</h2>'
+            . '<form method="post" class="formular">' . $csrf . '<input type="hidden" name="action" value="einstellungen">'
+            . '<label>Dein Name (sieht dein Gegner)<input type="text" name="spielername" maxlength="60" value="' . e((string) Config::get('spielername', '')) . '" placeholder="' . e(Duelle::hostName()) . '"></label>'
+            . '<label>E-Mail für Benachrichtigungen im Fernschach<input type="email" name="mail_an" maxlength="190" value="' . e((string) Config::get('mail_an', '')) . '" placeholder="name@beispiel.de"></label>'
+            . '<button type="submit">Speichern</button></form>'
+            . '<p class="hinweis">Bei Fernschachpartien bekommst du eine E-Mail, wenn dein Gegner gezogen hat, die Einladung angenommen hat oder die Partie endet. '
+            . 'Die Adresse wird nur auf deinem Webspace gespeichert.</p>'
+            . '<form method="post" class="inline">' . $csrf . '<input type="hidden" name="action" value="testmail"><button class="leise" type="submit">Test-E-Mail senden</button></form>',
+            $nav, "$self?p=einstellungen");
         exit;
 
     case 'anmeldung':

@@ -1,5 +1,23 @@
 # Änderungen
 
+## 2.3.0
+
+- Neuer Bereich **Mensch gegen Mensch** im Menü:
+  - **Am selben Gerät:** zwei Personen spielen abwechselnd, mit Namen, Schachuhr für beide Seiten und auf
+    Wunsch automatischem Drehen des Bretts. Die Partie wird laufend in „Meine Partien“ gespeichert und lässt
+    sich fortsetzen. Zurücknehmen, Remis und Aufgeben sind möglich.
+  - **Online mit Einladungslink:** Du erstellst einen geheimen Link und schickst ihn deinem Gegner. Er braucht
+    kein Konto, gibt nur seinen Namen ein und sieht ausschließlich diese eine Partie. Wahlweise mit Schachuhr
+    (die Zeit führt der Server, nicht der Browser) oder ohne Uhr. Remis anbieten und Aufgeben auf beiden Seiten.
+  - **Fernschach:** 1, 2, 3, 5, 7 oder 14 Tage pro Zug. Wer am Zug ist, bekommt eine E-Mail mit dem Link.
+    Wer die Frist überschreitet, verliert.
+- Jeder Zug wird auf dem Server nach den Schachregeln geprüft (inkl. Rochade, en passant, Umwandlung, Matt,
+  Patt, Remisregeln).
+- Beendete Online-Partien landen automatisch in „Meine Partien“ (Art „Mensch gegen Mensch“) und lassen sich
+  von dort analysieren.
+- Verwaltung → **Einstellungen**: dein Spielername (so sieht dich dein Gegner) und die E-Mail-Adresse für
+  Benachrichtigungen, mit Knopf für eine Test-Mail.
+
 ## 2.2.0
 
 - Hell/Dunkel-Modus: Schalter ☾/☀ oben rechts in der Kopfzeile. Im Zahnrad unter „Darstellung“ gibt es

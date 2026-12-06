@@ -9,7 +9,8 @@ defined('SCHACH') || exit;
 final class Partien
 {
     /** sammlung = ganze PGN-Datei (z. B. ein Turnier); zuege enthält dann die Anzahl der Partien. */
-    public const ARTEN = ['spiel', 'analyse', 'import', 'sammlung'];
+    /** mensch = Mensch gegen Mensch (am Gerät oder online) */
+    public const ARTEN = ['spiel', 'analyse', 'import', 'sammlung', 'mensch'];
     public const ERGEBNISSE = ['1-0', '0-1', '1/2-1/2', '*'];
     public const MAX_PGN = 2 * 1024 * 1024;
     public const MAX_SAMMLUNG = 12 * 1024 * 1024;
@@ -220,7 +221,7 @@ final class Partien
             'eroeffnung' => $str('eroeffnung', 200),
             'datum' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $datum) && checkdate((int) substr($datum, 5, 2), (int) substr($datum, 8, 2), (int) substr($datum, 0, 4)) ? $datum : null,
             'zuege' => max(0, min(65535, (int) ($d['zuege'] ?? 0))),
-            'laufend' => !empty($d['laufend']) && $art === 'spiel' ? 1 : 0,
+            'laufend' => !empty($d['laufend']) && ($art === 'spiel' || $art === 'mensch') ? 1 : 0,
             'pgn' => $pgn,
             'stand' => $stand,
         ];

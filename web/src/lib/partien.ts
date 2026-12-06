@@ -6,7 +6,7 @@ import type { Openings } from './openings';
 import type { AnalysisTree } from './tree';
 
 /** sammlung = ganze PGN-Datei, z. B. ein Turnier (zuege = Anzahl der Partien) */
-export type Art = 'spiel' | 'analyse' | 'import' | 'sammlung';
+export type Art = 'spiel' | 'analyse' | 'import' | 'sammlung' | 'mensch';
 export type Ergebnis = '1-0' | '0-1' | '1/2-1/2' | '*';
 
 /** Stand einer laufenden Computerpartie, damit sie fortgesetzt werden kann. */
@@ -21,6 +21,10 @@ export interface SpielStand {
   clockBlack: number;
   /** Ende der Partie, falls vorbei */
   outcome?: { winner?: 'white' | 'black'; reason: string };
+  /** nur Mensch gegen Mensch am Gerät */
+  weissName?: string;
+  schwarzName?: string;
+  drehen?: boolean;
 }
 
 export interface PartieKopf {
