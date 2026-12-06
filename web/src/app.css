@@ -44,7 +44,7 @@ button {
   background: var(--feld);
   color: var(--text);
 }
-a.knopf {
+.knopf {
   display: inline-block;
   padding: 0.55rem 0.9rem;
   border-radius: 7px;
@@ -54,7 +54,7 @@ a.knopf {
   text-decoration: none;
 }
 button:hover:not(:disabled),
-a.knopf:hover {
+.knopf:hover {
   border-color: var(--akzent);
 }
 button:disabled {

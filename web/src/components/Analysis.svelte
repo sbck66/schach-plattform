@@ -684,6 +684,7 @@
   }
   .ungespeichert {
     color: var(--akzent);
+    margin-left: 0.3em;
   }
   .dok-knoepfe {
     display: flex;
