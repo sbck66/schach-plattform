@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.3
+
+- Analyse und Eröffnungen auf Tablet und Handy: Beim Ziehen und Blättern scrollt nur noch der Notationskasten
+  mit, die Seite bleibt stehen. Das Brett springt dadurch nicht mehr aus dem Sichtfeld.
 ## 2.3.2
 
 - Analyse: Schalter **„Notation ausblenden (Aufgaben lösen)“** unter dem Brett. Dann sind Notation,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrollWithin } from '../lib/scroll';
   import { onMount, tick } from 'svelte';
   import { chessgroundDests } from 'chessops/compat';
   import { parseSquare, parseUci } from 'chessops/util';
@@ -267,7 +268,7 @@
   let lineEl: HTMLDivElement | undefined = $state();
   $effect(() => {
     currentId;
-    void tick().then(() => (lineEl?.querySelector('.zug.aktuell') as HTMLElement | null)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+    void tick().then(() => scrollWithin(lineEl, lineEl?.querySelector('.zug.aktuell') as HTMLElement | null));
   });
 </script>
 

@@ -11,6 +11,7 @@
   import CapturedPieces from './CapturedPieces.svelte';
   import EvalBar from './EvalBar.svelte';
   import PromotionDialog from './PromotionDialog.svelte';
+  import { scrollWithin } from '../lib/scroll';
   import { AnalysisTree, NAG_SYMBOLS, gameTitle, normalizeGermanPgn, notationTokens, parsePgnGames, readPgnFile, positionFromFen, validateFen, type RawPgnGame, type TreeNode } from '../lib/tree';
   import { germanSan } from '../lib/game';
   import { Engine } from '../lib/engine';
@@ -590,8 +591,8 @@
   $effect(() => {
     currentId;
     void tick().then(() => {
-      const el = notationEl?.querySelector('.zug.aktuell') as HTMLElement | null;
-      el?.scrollIntoView({ block: 'nearest' });
+      // nur die Notation scrollen, nie die Seite (sonst springt das Brett auf dem Handy aus dem Bild)
+      scrollWithin(notationEl, notationEl?.querySelector('.zug.aktuell') as HTMLElement | null);
     });
   });
 

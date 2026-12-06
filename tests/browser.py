@@ -591,6 +591,26 @@ def main() -> None:
         bw = m.locator("cg-board:visible").bounding_box()["width"]
         check(bw > 330, f"Brett auf dem Handy {bw:.0f} px breit")
         m.screenshot(path=out / "05-handy.png", full_page=True)
+        m.goto(a.base + "/#/analyse")
+        m.wait_for_selector("main.analyse:visible")
+        m.locator("label.verbergen input").uncheck() if m.locator("label.verbergen input").is_checked() else None
+        m.get_by_role("button", name="Partie laden (PGN / FEN)").click()
+        long_pgn = " ".join(f"{i}. Sf3 Sf6 {i + 1}. Sg1 Sg8" for i in range(1, 40, 2))
+        m.get_by_role("textbox", name="PGN einfügen").fill(long_pgn)
+        m.get_by_role("button", name="PGN laden").click()
+        m.wait_for_timeout(500)
+        m.evaluate("window.scrollTo(0, 0)")
+        m.wait_for_timeout(200)
+        m.keyboard.press("End")  # ans Ende der langen Partie
+        m.wait_for_timeout(300)
+        for frm, to in (("b1", "c3"), ("b8", "c6")):
+            click_move(m, frm, to)
+            m.wait_for_timeout(300)
+        check(m.evaluate("window.scrollY") == 0, "Handy: Brett bleibt beim Ziehen im Bild (Seite scrollt nicht)")
+        nb = m.evaluate("""(() => { const n = document.querySelector('.analyse .baum'), z = n.querySelector('.zug.aktuell');
+            const b = n.getBoundingClientRect(), r = z.getBoundingClientRect();
+            return n.scrollTop > 0 && r.top >= b.top && r.bottom <= b.bottom })()""")
+        check(nb, "Handy: Notation scrollt in ihrem Kasten mit")
         page.screenshot(path=out / "06-desktop.png")
         browser.close()
 
