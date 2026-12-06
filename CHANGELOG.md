@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.0
+
+- Hell/Dunkel-Modus: Schalter ☾/☀ oben rechts in der Kopfzeile. Im Zahnrad unter „Darstellung“ gibt es
+  zusätzlich „Automatisch“ (wie dein System eingestellt ist, bisheriges Verhalten). Gilt auch für die
+  Verwaltung und die Anmeldeseite.
+
 ## 2.1.1
 
 - Eine PGN-Datei mit mehreren Partien (z. B. ein ganzes Turnier) wird beim Import in „Meine Partien“ jetzt

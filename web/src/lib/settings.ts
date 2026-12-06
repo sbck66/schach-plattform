@@ -12,10 +12,12 @@ export interface Settings {
   explorerSource: 'meister' | 'online';
   /** Figurensatz (Ordner unter figuren/) */
   pieces: string;
+  /** Hell/Dunkel-Modus: automatisch nach System, hell oder dunkel */
+  theme: 'auto' | 'hell' | 'dunkel';
 }
 
 const KEY = 'schach.einstellungen.v1';
-const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true, explorerSource: 'meister', pieces: 'cburnett' };
+const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true, explorerSource: 'meister', pieces: 'cburnett', theme: 'auto' };
 
 export function loadSettings(): Settings {
   try {
@@ -25,6 +27,16 @@ export function loadSettings(): Settings {
     return { ...DEFAULTS };
   }
 }
+
+/** Setzt data-theme am <html> (ohne Attribut: nach System). */
+export function applyTheme(theme: Settings['theme']): void {
+  if (theme === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+}
+
+/** Tatsächlich angezeigter Modus. */
+export const effectiveTheme = (theme: Settings['theme']): 'hell' | 'dunkel' =>
+  theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dunkel' : 'hell') : theme;
 
 export function saveSettings(s: Settings): void {
   try {

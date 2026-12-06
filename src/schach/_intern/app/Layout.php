@@ -46,6 +46,8 @@ final class Layout
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
             . '<meta name="robots" content="noindex,nofollow">'
             . '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Ctext y=\'.9em\' font-size=\'90\'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">'
+            . '<script>try{var t=JSON.parse(localStorage.getItem(\'schach.einstellungen.v1\')||\'{}\').theme;'
+            . 'if(t===\'hell\'||t===\'dunkel\')document.documentElement.dataset.theme=t}catch(e){}</script>'
             . '<title>' . e($title) . ' – Schach</title>'
             . '<link rel="stylesheet" href="' . e($base) . 'verwaltung.css?v=' . e(Version::current()) . '">'
             . '</head><body><header><a class="logo" href="' . e($base) . '">&#9822; Schach</a>' . $top . '</header>'

@@ -6,8 +6,8 @@
   import type { Partie } from './lib/partien';
   import AboutDialog from './components/AboutDialog.svelte';
   import SettingsDialog from './components/SettingsDialog.svelte';
-  import { BOARD_THEMES } from './lib/settings';
-  import { settings, type Handoff } from './lib/store.svelte';
+  import { applyTheme, BOARD_THEMES, effectiveTheme } from './lib/settings';
+  import { settings, persistSettings, type Handoff } from './lib/store.svelte';
 
   type Route = 'spielen' | 'analyse' | 'eroeffnungen' | 'partien';
   const fromHash = (): Route =>
@@ -31,6 +31,19 @@
   // Verwaltung und Abmelden liefert index.php (PHP) aus, nicht die App.
   const adminHref = new URL('./?p=home', document.baseURI).href;
   const logoutHref = new URL('./?p=abmelden', document.baseURI).href;
+
+  // Hell/Dunkel-Modus
+  $effect(() => applyTheme(settings.theme));
+  let systemDark = $state(matchMedia('(prefers-color-scheme: dark)').matches);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => (systemDark = e.matches));
+  const shownTheme = $derived.by(() => {
+    systemDark;
+    return effectiveTheme(settings.theme);
+  });
+  function toggleTheme() {
+    settings.theme = shownTheme === 'dunkel' ? 'hell' : 'dunkel';
+    persistSettings();
+  }
 
   // Figurensatz: zusätzliches Stylesheet, das die Standardfiguren überschreibt.
   $effect(() => {
@@ -91,6 +104,12 @@
       <a href="#/partien" class:aktiv={route === 'partien'} aria-current={route === 'partien' ? 'page' : undefined}>Meine Partien</a>
       <a href={adminHref}>Verwaltung</a>
     </nav>
+    <button
+      class="zahnrad modus"
+      onclick={toggleTheme}
+      title={shownTheme === 'dunkel' ? 'Heller Modus' : 'Dunkler Modus'}
+      aria-label={shownTheme === 'dunkel' ? 'Heller Modus' : 'Dunkler Modus'}>{shownTheme === 'dunkel' ? '☀' : '☾'}</button
+    >
     <button class="zahnrad" onclick={() => (showSettings = true)} title="Einstellungen" aria-label="Einstellungen">⚙</button>
     <a class="abmelden" href={logoutHref}>Abmelden</a>
   </header>

@@ -32,6 +32,15 @@
   >
     <h2 id="einst-title">Einstellungen</h2>
 
+    <h3>Darstellung</h3>
+    <div class="auswahl modi" role="radiogroup" aria-label="Hell oder dunkel">
+      {#each [['auto', 'Automatisch', 'wie dein System'], ['hell', 'Hell', ''], ['dunkel', 'Dunkel', '']] as [id, name, hint]}
+        <button role="radio" aria-checked={settings.theme === id} class:aktiv={settings.theme === id} onclick={() => set('theme', id as 'auto' | 'hell' | 'dunkel')}>
+          <span>{name}</span>{#if hint}<small>{hint}</small>{/if}
+        </button>
+      {/each}
+    </div>
+
     <h3>Figuren</h3>
     <div class="auswahl figuren" role="radiogroup" aria-label="Figurensatz">
       {#each PIECE_SETS as p}
@@ -107,6 +116,14 @@
     border-color: var(--akzent);
     box-shadow: 0 0 0 1px var(--akzent);
     font-weight: 600;
+  }
+  .modi {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .modi small {
+    font-weight: 400;
+    color: var(--leise);
+    font-size: 0.75rem;
   }
   .vorschau {
     display: flex;

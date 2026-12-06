@@ -11,8 +11,9 @@
   --kopf: #262421;
   color-scheme: light;
 }
+/* Hell/Dunkel: data-theme am <html> (Einstellung), sonst nach System */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='hell']) {
     --bg: #1d1c1a;
     --karte: #2a2926;
     --feld: #33312d;
@@ -24,6 +25,18 @@
     --kopf: #121110;
     color-scheme: dark;
   }
+}
+:root[data-theme='dunkel'] {
+  --bg: #1d1c1a;
+  --karte: #2a2926;
+  --feld: #33312d;
+  --text: #ece8e1;
+  --leise: #b0aaa0;
+  --rand: #4a4740;
+  --akzent: #5fa86b;
+  --akzent-hell: #2f4a33;
+  --kopf: #121110;
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
@@ -165,6 +178,9 @@ header .zahnrad {
 }
 header .zahnrad:hover {
   color: #fff;
+}
+header .zahnrad.modus + .zahnrad {
+  margin-left: 0;
 }
 header .abmelden {
   color: #ccc;
