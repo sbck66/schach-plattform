@@ -486,6 +486,8 @@ def main() -> None:
         page.goto(a.base + "/#/analyse")
         page.wait_for_selector("main.analyse:visible")
         page.get_by_role("button", name="Neues Brett").click()
+        page.evaluate("window.scrollTo(0, 0)")  # Knopf liegt weiter unten; Brett wieder ins Bild
+        page.wait_for_timeout(200)
         click_move(page, "e2", "e4")
         page.wait_for_timeout(150)
         click_move(page, "e7", "e5")
