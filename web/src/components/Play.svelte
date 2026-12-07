@@ -33,8 +33,11 @@
     /** Gespeicherte, laufende Partie, die fortgesetzt werden soll (wird einmal übernommen) */
     resume?: Partie;
     onResumeTaken: () => void;
+    /** Stellung aus der Analyse, ab der gegen den Computer weitergespielt wird */
+    from?: { startFen: string; moves: string[] };
+    onFromTaken: () => void;
   }
-  let { onAnalyze, active, resume, onResumeTaken }: Props = $props();
+  let { onAnalyze, active, resume, onResumeTaken, from, onFromTaken }: Props = $props();
 
   // Partie-Zustand. Game ist eine normale Klasse; rev zwingt Svelte zum Neuzeichnen.
   let game = $state.raw(new Game());
@@ -53,6 +56,27 @@
   let engineError = $state('');
   let gen = 0; // erhöht sich bei jedem Abbruch, damit veraltete Engine-Antworten verworfen werden
   let lowTimeWarned = false;
+  /** Halbzüge aus der Analyse (werden beim Zurücknehmen nicht angetastet) */
+  let basePlies = $state(0);
+  /** Wartet auf den Start im Dialog */
+  let pendingFrom = $state.raw<{ startFen: string; moves: string[] } | undefined>();
+  const fromGame = (f: { startFen: string; moves: string[] }) => {
+    const g = new Game(f.startFen);
+    for (const m of f.moves) if (!g.play(m)) break;
+    return g;
+  };
+  const ausStellung = $derived.by(() => {
+    if (!pendingFrom) return undefined;
+    const g = fromGame(pendingFrom);
+    const last = g.lastPly;
+    const rows = g.moveRows();
+    const r = rows[rows.length - 1];
+    const nach = last && r ? ` nach ${r[0]}.${r[2] ? ' … ' + r[2] : ' ' + r[1]}` : '';
+    return {
+      turn: g.turn,
+      text: `Es geht mit der Stellung aus der Analyse weiter${nach}. ${g.turn === 'white' ? 'Weiß' : 'Schwarz'} ist am Zug.`,
+    };
+  });
 
   // Automatisches Speichern auf dem Server
   let savedId = $state<number | undefined>();
@@ -118,7 +142,7 @@
   };
   const playerPlies = $derived.by(() => {
     rev;
-    return game.plies.filter((_, i) => moverOf(i) === playerColor).length;
+    return game.plies.filter((_, i) => i >= basePlies && moverOf(i) === playerColor).length;
   });
 
   const clockText = (c: 'white' | 'black') => {
@@ -139,7 +163,9 @@
     engine?.stop();
     playerColor = s.color === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : s.color;
     orientation = playerColor;
-    game = new Game();
+    game = pendingFrom ? fromGame(pendingFrom) : new Game();
+    basePlies = game.plies.length;
+    pendingFrom = undefined;
     const t = timeControlById(s.time);
     clock = new Clock(t.minutes * 60000, t.increment * 1000);
     lowTimeWarned = false;
@@ -230,7 +256,7 @@
     // Bis zum letzten eigenen Zug zurück (inklusive)
     let n = 0;
     const plies = game.plies.length;
-    for (let i = plies - 1; i >= 0; i--) {
+    for (let i = plies - 1; i >= basePlies; i--) {
       n++;
       if (moverOf(i) === playerColor) break;
     }
@@ -286,7 +312,7 @@
     const pc = 'Computer (Stufe ' + level.id + ')';
     const o = view.outcome;
     const h = new Map<string, string>([
-      ['Event', 'Partie gegen den Computer'],
+      ['Event', basePlies || game.startFen !== START_FEN ? 'Partie gegen den Computer (ab Stellung)' : 'Partie gegen den Computer'],
       ['Date', pgnDate(gameDate)],
       ['White', playerColor === 'white' ? me : pc],
       ['Black', playerColor === 'white' ? pc : me],
@@ -324,12 +350,13 @@
       clockWhite: clock.enabled ? Math.round(clock.remaining('white')) : 0,
       clockBlack: clock.enabled ? Math.round(clock.remaining('black')) : 0,
       outcome: o ? { winner: o.winner, reason: o.reason } : undefined,
+      basePlies: basePlies || undefined,
     };
     saveState = 'speichert';
     const p = speichern({
       id: savedId,
       art: 'spiel',
-      titel: `Gegen Computer Stufe ${level.id}, ${playerColor === 'white' ? 'Weiß' : 'Schwarz'}, ${timeControlLabel(tc)}`,
+      titel: `Gegen Computer Stufe ${level.id}, ${playerColor === 'white' ? 'Weiß' : 'Schwarz'}, ${timeControlLabel(tc)}${basePlies || game.startFen !== START_FEN ? ' (ab Stellung)' : ''}`,
       weiss: h.get('White') ?? '',
       schwarz: h.get('Black') ?? '',
       ergebnis: (h.get('Result') ?? '*') as '1-0' | '0-1' | '1/2-1/2' | '*',
@@ -366,6 +393,8 @@
     playerColor = st.playerColor;
     orientation = st.playerColor;
     game = g;
+    basePlies = st.basePlies ?? 0;
+    pendingFrom = undefined;
     const t = timeControlById(st.time);
     clock = new Clock(t.minutes * 60000, t.increment * 1000);
     if (clock.enabled) {
@@ -387,6 +416,14 @@
     void getEngine().newGame();
     if (!g.isOver && g.turn !== playerColor) void engineTurn();
   }
+
+  $effect(() => {
+    if (from) {
+      pendingFrom = from;
+      showNewGame = true;
+      onFromTaken();
+    }
+  });
 
   $effect(() => {
     if (resume) {
@@ -534,7 +571,20 @@
 </main>
 
 {#if showNewGame}
-  <NewGameDialog {settings} canCancel={started} onStart={startGame} onCancel={() => (showNewGame = false)} {resumable} onResume={resumeLatest} />
+  {#key pendingFrom}
+  <NewGameDialog
+    {settings}
+    canCancel={started || !!pendingFrom}
+    onStart={startGame}
+    onCancel={() => {
+      showNewGame = false;
+      pendingFrom = undefined;
+    }}
+    {resumable}
+    onResume={resumeLatest}
+    {ausStellung}
+  />
+  {/key}
 {/if}
 {#if promotion}
   <PromotionDialog color={playerColor} onPick={onPromotion} />

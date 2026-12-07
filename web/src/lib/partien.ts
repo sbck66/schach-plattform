@@ -21,6 +21,8 @@ export interface SpielStand {
   clockBlack: number;
   /** Ende der Partie, falls vorbei */
   outcome?: { winner?: 'white' | 'black'; reason: string };
+  /** Anzahl Halbzüge, die aus der Analyse übernommen wurden (Partie ab Stellung) */
+  basePlies?: number;
   /** nur Mensch gegen Mensch am Gerät */
   weissName?: string;
   schwarzName?: string;

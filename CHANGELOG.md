@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.5.0
+
+- Analyse: Knopf **„Gegen Computer weiterspielen“**. Startet ab der Stellung, die gerade auf dem Analysebrett
+  steht (auch einer selbst aufgebauten), eine Partie gegen den Computer. Im Dialog wie gewohnt Spielstärke,
+  Farbe und Bedenkzeit wählen; vorgewählt ist die Seite, die am Zug ist.
+- Die bisherigen Züge bleiben in der Notation stehen, „Zurücknehmen“ geht aber nur bis zur Ausgangsstellung.
+- Die Partie wird wie jede Computerpartie automatisch in „Meine Partien“ gespeichert (Titel mit „ab Stellung“)
+  und lässt sich fortsetzen.
 ## 2.4.0
 
 - Analyse: **Stellung aufbauen**. Der Knopf öffnet einen Editor mit der aktuellen Stellung. Figur in der Leiste

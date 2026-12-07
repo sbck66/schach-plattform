@@ -27,8 +27,10 @@
     /** Eine gespielte Partie, die analysiert werden soll (wird einmal übernommen) */
     incoming?: Handoff;
     onIncomingTaken: () => void;
+    /** Ab der aktuellen Stellung gegen den Computer weiterspielen */
+    onPlayFrom: (startFen: string, moves: string[]) => void;
   }
-  let { active, incoming, onIncomingTaken }: Props = $props();
+  let { active, incoming, onIncomingTaken, onPlayFrom }: Props = $props();
 
   const ENGINE_URL = new URL('engine/stockfish-19-lite-single.js', document.baseURI).href;
   const STORE_KEY = 'schach.analyse.v1';
@@ -800,7 +802,12 @@
 
     <div class="knoepfe">
       <button onclick={() => (showImport = true)}>Partie laden (PGN / FEN)</button>
-      <button class="breit" onclick={() => (showEditor = true)}>Stellung aufbauen</button>
+      <button onclick={() => (showEditor = true)}>Stellung aufbauen</button>
+      <button
+        onclick={() => onPlayFrom(tree.root.fen, tree.path(current).map((n) => n.uci!))}
+        disabled={view.end}
+        title="Ab dieser Stellung gegen den Computer spielen">Gegen Computer weiterspielen</button
+      >
       <button onclick={copyPgn}>PGN kopieren</button>
       <button onclick={downloadPgn}>PGN herunterladen</button>
       <button class="breit" onclick={newBoard}>Neues Brett</button>

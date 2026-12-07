@@ -11,14 +11,16 @@
     /** Zuletzt laufende, gespeicherte Partie */
     resumable?: PartieKopf;
     onResume?: () => void;
+    /** Partie startet in einer Stellung aus der Analyse */
+    ausStellung?: { turn: 'white' | 'black'; text: string };
   }
-  let { settings, canCancel, onStart, onCancel, resumable, onResume }: Props = $props();
+  let { settings, canCancel, onStart, onCancel, resumable, onResume, ausStellung }: Props = $props();
 
   // Startwerte aus den gespeicherten Einstellungen (bewusst nur einmal gelesen)
   // svelte-ignore state_referenced_locally
   let level = $state(settings.level);
   // svelte-ignore state_referenced_locally
-  let color = $state(settings.color);
+  let color = $state<Settings['color']>(ausStellung ? ausStellung.turn : settings.color);
   // svelte-ignore state_referenced_locally
   let time = $state(settings.time);
 
@@ -31,9 +33,11 @@
 
 <div class="overlay" role="presentation">
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ng-title" tabindex="-1" onkeydown={(e) => e.key === 'Escape' && canCancel && onCancel()}>
-    <h2 id="ng-title">Neue Partie gegen den Computer</h2>
+    <h2 id="ng-title">{ausStellung ? 'Gegen den Computer weiterspielen' : 'Neue Partie gegen den Computer'}</h2>
 
-    {#if resumable && onResume}
+    {#if ausStellung}
+      <p class="ab-stellung">{ausStellung.text}</p>
+    {:else if resumable && onResume}
       <div class="fortsetzen">
         <div>
           <strong>Laufende Partie fortsetzen</strong>
@@ -95,6 +99,12 @@
 </div>
 
 <style>
+  .ab-stellung {
+    margin: 0 0 0.8rem;
+    padding: 0.5rem 0.7rem;
+    border-radius: 8px;
+    background: var(--akzent-hell);
+  }
   .fortsetzen {
     display: flex;
     align-items: center;

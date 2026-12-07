@@ -68,6 +68,11 @@
   let incoming = $state.raw<Handoff | undefined>();
   let resume = $state.raw<Partie | undefined>();
   let resumeMensch = $state.raw<Partie | undefined>();
+  let playFrom = $state.raw<{ startFen: string; moves: string[] } | undefined>();
+  function onPlayFrom(startFen: string, moves: string[]) {
+    playFrom = { startFen, moves };
+    location.hash = '#/';
+  }
   let menschVisited = $state(fromHash() === 'mensch');
   let partienVisited = $state(fromHash() === 'partien');
   let analysisVisited = $state(fromHash() === 'analyse');
@@ -128,7 +133,14 @@
   </header>
 
   <div class="ansicht" hidden={route !== 'spielen'}>
-    <Play {onAnalyze} active={route === 'spielen'} {resume} onResumeTaken={() => (resume = undefined)} />
+    <Play
+      {onAnalyze}
+      active={route === 'spielen'}
+      {resume}
+      onResumeTaken={() => (resume = undefined)}
+      from={playFrom}
+      onFromTaken={() => (playFrom = undefined)}
+    />
   </div>
   {#if menschVisited}
     <div class="ansicht" hidden={route !== 'mensch'}>
@@ -137,7 +149,7 @@
   {/if}
   {#if analysisVisited}
     <div class="ansicht" hidden={route !== 'analyse'}>
-      <Analysis active={route === 'analyse'} {incoming} onIncomingTaken={() => (incoming = undefined)} />
+      <Analysis active={route === 'analyse'} {incoming} onIncomingTaken={() => (incoming = undefined)} {onPlayFrom} />
     </div>
   {/if}
   {#if partienVisited}
