@@ -12,6 +12,7 @@
   import EvalBar from './EvalBar.svelte';
   import PromotionDialog from './PromotionDialog.svelte';
   import { scrollWithin } from '../lib/scroll';
+  import StellungsEditor from './StellungsEditor.svelte';
   import { AnalysisTree, NAG_SYMBOLS, gameTitle, normalizeGermanPgn, notationTokens, parsePgnGames, readPgnFile, positionFromFen, validateFen, type RawPgnGame, type TreeNode } from '../lib/tree';
   import { germanSan } from '../lib/game';
   import { Engine } from '../lib/engine';
@@ -44,6 +45,7 @@
 
   // Import
   let showImport = $state(false);
+  let showEditor = $state(false);
   let pgnText = $state('');
   let fenText = $state('');
   let importError = $state('');
@@ -173,7 +175,7 @@
   const last = () => goto(tree.lineEnd(current));
 
   function onKey(e: KeyboardEvent) {
-    if (!active || promotion || showImport || saveDialog) return;
+    if (!active || promotion || showImport || saveDialog || showEditor) return;
     if ((e.ctrlKey || e.metaKey) && e.key === 's') {
       e.preventDefault();
       saveClick(false);
@@ -441,6 +443,14 @@
     warnings = [];
     setTree(new AnalysisTree(fenText.trim()), new Map());
     showImport = false;
+  }
+
+  /** Selbst aufgebaute Stellung als neues Analysebrett */
+  function editorFertig(fen: string) {
+    showEditor = false;
+    games = [];
+    warnings = [];
+    setTree(new AnalysisTree(fen), new Map());
   }
 
   function newBoard() {
@@ -790,6 +800,7 @@
 
     <div class="knoepfe">
       <button onclick={() => (showImport = true)}>Partie laden (PGN / FEN)</button>
+      <button class="breit" onclick={() => (showEditor = true)}>Stellung aufbauen</button>
       <button onclick={copyPgn}>PGN kopieren</button>
       <button onclick={downloadPgn}>PGN herunterladen</button>
       <button class="breit" onclick={newBoard}>Neues Brett</button>
@@ -825,6 +836,9 @@
   </div>
 {/if}
 
+{#if showEditor}
+  <StellungsEditor fen={current.fen} {orientation} onDone={editorFertig} onCancel={() => (showEditor = false)} />
+{/if}
 {#if showImport}
   <div class="overlay" role="presentation">
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="imp-title" tabindex="-1" onkeydown={(e) => e.key === 'Escape' && (showImport = false)}>

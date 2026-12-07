@@ -1,5 +1,15 @@
 # Änderungen
 
+## 2.4.0
+
+- Analyse: **Stellung aufbauen**. Der Knopf öffnet einen Editor mit der aktuellen Stellung. Figur in der Leiste
+  oberhalb bzw. unterhalb des Bretts wählen und auf Felder tippen (nochmal tippen entfernt sie); am Computer geht
+  auch Ziehen aus der Leiste. „Verschieben“ bewegt Figuren frei, vom Brett ziehen oder „Entfernen“ löscht sie.
+- Dazu: wer am Zug ist, Rochaderechte (nur wählbar, wenn König und Turm auf ihren Feldern stehen),
+  „Grundstellung“, „Leeres Brett“, „Brett drehen“, FEN anzeigen und einfügen.
+- Unmögliche Stellungen werden mit Begründung abgelehnt (z. B. fehlender König, Bauer auf der Grundreihe,
+  Gegner steht im Schach). „Analysieren“ übernimmt die Stellung als neues Analysebrett; von dort geht es mit
+  Zügen, Engine und Speichern wie gewohnt weiter.
 ## 2.3.3
 
 - Analyse und Eröffnungen auf Tablet und Handy: Beim Ziehen und Blättern scrollt nur noch der Notationskasten

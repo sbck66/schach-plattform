@@ -385,6 +385,65 @@ def main() -> None:
         page.wait_for_timeout(500)
         check(plies(page) == 2 and page.locator(".notation:visible td").nth(1).inner_text() == "d4", "Partie nach Neuladen fortgesetzt (angemeldet geblieben)")
 
+        print("Stellung aufbauen")
+        page.goto(a.base + "/#/analyse")
+        page.wait_for_selector("main.analyse:visible")
+        page.get_by_role("button", name="Stellung aufbauen").click()
+        page.wait_for_selector(".editor cg-board piece")
+
+        def ed_xy(sq: str) -> tuple[float, float]:
+            box = page.locator(".editor cg-board").bounding_box()
+            f, r = "abcdefgh".index(sq[0]), int(sq[1]) - 1
+            size = box["width"] / 8
+            return box["x"] + (f + 0.5) * size, box["y"] + (7 - r + 0.5) * size
+
+        check(page.locator(".editor cg-board piece").count() == 32, "Editor startet mit der aktuellen Stellung")
+        page.get_by_role("button", name="Leeres Brett").click()
+        page.wait_for_timeout(200)
+        check("leer" in page.locator(".editor .fehler").inner_text() and page.get_by_role("button", name="Analysieren").is_disabled(),
+              "leeres Brett wird abgelehnt")
+        page.get_by_role("button", name="König Weiß").click()
+        page.mouse.click(*ed_xy("e1"))
+        page.wait_for_timeout(150)
+        check("genau einen König" in page.locator(".editor .fehler").inner_text(), "fehlender König wird gemeldet")
+        page.get_by_role("button", name="König Schwarz").click()
+        page.mouse.click(*ed_xy("e8"))
+        page.get_by_role("button", name="Turm Weiß").click()
+        page.mouse.click(*ed_xy("h1"))
+        page.get_by_role("button", name="Dame Weiß").click()
+        page.mouse.click(*ed_xy("a1"))
+        page.mouse.click(*ed_xy("b1"))
+        page.mouse.click(*ed_xy("b1"))  # zweites Tippen entfernt die Figur wieder
+        page.wait_for_timeout(150)
+        check(page.locator(".editor cg-board piece").count() == 4, "Figuren per Antippen gesetzt und entfernt")
+        page.get_by_role("button", name="Verschieben").click()
+        page.mouse.move(*ed_xy("a1"))
+        page.mouse.down()
+        page.mouse.move(*ed_xy("c5"), steps=5)
+        page.mouse.up()
+        page.wait_for_timeout(150)
+        page.locator(".editor label", has_text="Weiß 0-0").first.locator("input").check()
+        fen = page.get_by_label("FEN der Stellung").input_value()
+        check(fen == "4k3/8/8/2Q5/8/8/8/4K2R w K - 0 1", f"Figur verschoben, Rochaderecht gesetzt: {fen}")
+        check(page.locator(".editor label", has_text="Weiß 0-0-0").locator("input").is_disabled(), "unmögliche Rochade gesperrt")
+        page.screenshot(path=out / "16-stellung-aufbauen.png")
+        page.get_by_label("FEN einfügen").fill("4k3/4Q3/8/8/8/8/8/4K3 w - - 0 1")
+        page.get_by_role("button", name="Laden", exact=True).click()
+        page.wait_for_timeout(150)
+        check("im Schach" in page.locator(".editor .fehler").inner_text(), "Schwarz im Schach, aber Weiß am Zug: abgelehnt")
+        page.get_by_label("FEN einfügen").fill("4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1")
+        page.get_by_role("button", name="Laden", exact=True).click()
+        page.wait_for_timeout(150)
+        check(page.locator(".editor .fehler").count() == 0 and page.locator(".editor cg-board piece").count() == 4, "FEN eingefügt")
+        page.get_by_role("button", name="Analysieren").click()
+        page.wait_for_timeout(400)
+        check(page.locator(".editor").count() == 0 and page.locator("main.analyse cg-board:visible piece").count() == 4,
+              "Stellung ins Analysebrett übernommen")
+        click_move(page, "e1", "g1")
+        page.wait_for_timeout(300)
+        check("O-O" in page.locator(".analyse .baum").inner_text() or "0-0" in page.locator(".analyse .baum").inner_text(),
+              "von der Stellung aus weiter analysiert (Rochade)")
+
         print("Aufgaben lösen (Notation ausgeblendet)")
         page.goto(a.base + "/#/analyse")
         page.wait_for_selector("main.analyse:visible")
