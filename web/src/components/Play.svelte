@@ -544,12 +544,11 @@
         <span class="pfeil" aria-hidden="true">{settings.bookOpenPlay ? '▴' : '▾'}</span>
       </button>
       <p class="status" class:ende={!!view.outcome} role="status" aria-live="polite">{status}</p>
-      {#if hintText}<p class="tipp">Tipp: <strong>{hintText}</strong></p>{/if}
-      {#if saveState}
-        <p class="speicherstand" class:fehler={saveState === 'fehler'} title={saveError}>
-          {saveState === 'speichert' ? 'Wird gespeichert …' : saveState === 'gespeichert' ? '✓ In „Meine Partien“ gespeichert' : 'Speichern fehlgeschlagen: ' + saveError}
-        </p>
-      {/if}
+      <!-- Zeilen immer vorhanden (Platz reserviert), damit nichts springt -->
+      <p class="tipp" class:leer={!hintText}>{#if hintText}Tipp: <strong>{hintText}</strong>{:else}&nbsp;{/if}</p>
+      <p class="speicherstand" class:fehler={saveState === 'fehler'} title={saveError}>
+        {saveState === 'speichert' ? 'Wird gespeichert …' : saveState === 'gespeichert' ? '✓ In „Meine Partien“ gespeichert' : saveState === 'fehler' ? 'Speichern fehlgeschlagen: ' + saveError : '\u00a0'}
+      </p>
     </div>
 
     {#if settings.bookOpenPlay}
@@ -565,7 +564,7 @@
 
     <CapturedPieces fen={view.fen} />
 
-    <div class="notation" bind:this={movesEl} aria-label="Notation">
+    <div class="notation fest" bind:this={movesEl} aria-label="Notation">
       {#if view.rows.length === 0}
         <p class="leer">Noch keine Züge.</p>
       {:else}

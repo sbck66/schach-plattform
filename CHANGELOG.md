@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.6.2
+
+- **Spielen ruckelt nicht mehr**: Beim Ziehen sprang die Seite, weil sich die Höhe einzelner Bereiche änderte
+  (Eröffnungsbuch während des Ladens, Notation, Zeilen für Tipp und „Gespeichert“, geschlagene Figuren) und
+  dadurch die Bildlaufleiste kam und ging, sodass auch das Brett kurz zuckte.
+- Jetzt haben diese Bereiche eine feste Höhe, die Bildlaufleiste ist immer reserviert, und das Eröffnungsbuch
+  zeigt die bisherige Tabelle, bis die neue geladen ist. Gilt auch für „Mensch gegen Mensch“.
 ## 2.6.1
 
 - Das **Eröffnungsbuch** gibt es jetzt auch auf der Seite **Spielen**: Klick auf den Eröffnungsnamen (📖) unter

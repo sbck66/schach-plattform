@@ -320,20 +320,17 @@
       <div class="gegnerinfo">
         {names.white} – {names.black} <small>{' · ' + timeControlLabel(tc)}</small>
       </div>
-      {#if opening}
-        <p class="eroeffnung" title={opening.nameEn}><span class="eco">{opening.eco}</span> {opening.name}</p>
-      {/if}
+      <!-- Zeilen immer vorhanden (Platz reserviert), damit nichts springt -->
+      <p class="eroeffnung fest" title={opening?.nameEn ?? ''}>{#if opening}<span class="eco">{opening.eco}</span> {opening.name}{:else}&nbsp;{/if}</p>
       <p class="status" class:ende={!!view.outcome} role="status" aria-live="polite">{status}</p>
-      {#if saveState}
-        <p class="speicherstand" class:fehler={saveState === 'fehler'} title={saveError}>
-          {saveState === 'speichert' ? 'Wird gespeichert …' : saveState === 'gespeichert' ? '✓ In „Meine Partien“ gespeichert' : 'Speichern fehlgeschlagen: ' + saveError}
-        </p>
-      {/if}
+      <p class="speicherstand" class:fehler={saveState === 'fehler'} title={saveError}>
+        {saveState === 'speichert' ? 'Wird gespeichert …' : saveState === 'gespeichert' ? '✓ In „Meine Partien“ gespeichert' : saveState === 'fehler' ? 'Speichern fehlgeschlagen: ' + saveError : '\u00a0'}
+      </p>
     </div>
 
     <CapturedPieces fen={view.fen} />
 
-    <div class="notation" bind:this={movesEl} aria-label="Notation">
+    <div class="notation fest" bind:this={movesEl} aria-label="Notation">
       {#if view.rows.length === 0}
         <p class="leer">Noch keine Züge.</p>
       {:else}

@@ -291,7 +291,7 @@
 
       <CapturedPieces fen={game.fen} />
 
-      <div class="notation" bind:this={movesEl} aria-label="Notation">
+      <div class="notation fest" bind:this={movesEl} aria-label="Notation">
         {#if rows.length === 0}
           <p class="leer">Noch keine Züge.</p>
         {:else}

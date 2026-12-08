@@ -417,9 +417,18 @@ def main() -> None:
         page.locator(".panel:visible .buch").get_by_role("radio", name="Meister").click()
         page.wait_for_selector(".panel:visible .buch tbody tr")
         check(page.locator(".panel:visible .buch tbody tr").first.inner_text().startswith("e4"), "Buch auf der Spielseite eingeblendet")
+        page.evaluate("""() => { window.__cls = 0; window.__bw = new Set();
+          new PerformanceObserver(l => { for (const e of l.getEntries()) window.__cls += e.value }).observe({type: 'layout-shift'});
+          const b = document.querySelector('.ansicht:not([hidden]) cg-board') || document.querySelector('main:not([hidden]) cg-board');
+          new ResizeObserver(es => { for (const e of es) window.__bw.add(Math.round(e.contentRect.width)) }).observe(b); }""")
         page.locator(".panel:visible .buch tbody tr", has_text="e4").first.click()
         wait_plies(page, 2)
         check(True, "Zug aus dem Buch gespielt, Computer antwortet")
+        click_move(page, "g1", "f3")
+        wait_plies(page, 4)
+        page.wait_for_timeout(400)
+        cls, bw = page.evaluate("[window.__cls, [...window.__bw]]")
+        check(cls < 0.005 and len(bw) <= 1, f"beim Ziehen springt nichts (Layout-Verschiebung {cls:.4f}, Brettbreiten {bw})")
         page.screenshot(path=out / "19-buch-spielen.png")
         page.locator("button.buchknopf:visible").click()
         page.wait_for_timeout(150)

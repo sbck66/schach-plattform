@@ -18,7 +18,9 @@
   }
   let { fen, active, onPlay, onHover }: Props = $props();
 
+  /** Ergebnis mit der Stellung, zu der es gehört: bleibt sichtbar, bis das nächste da ist (kein Springen). */
   let result = $state.raw<ExplorerResult | undefined>();
+  let resultFen = $state('');
   let loading = $state(false);
   let error = $state('');
 
@@ -35,7 +37,10 @@
     const timer = setTimeout(() => {
       fetchMoves(f, src, mine.signal)
         .then((r) => {
-          if (mine === ctrl) result = r;
+          if (mine === ctrl) {
+            result = r;
+            resultFen = f;
+          }
         })
         .catch((e: unknown) => {
           if (mine === ctrl && (e as Error).name !== 'AbortError') {
@@ -52,8 +57,8 @@
 
   const rows = $derived.by(() => {
     const r = result;
-    if (!r) return [];
-    const pos = positionFromFen(fen);
+    if (!r || !resultFen) return [];
+    const pos = positionFromFen(resultFen);
     return r.moves.flatMap((m) => {
       const mv = parseUci(m.uci) as NormalMove | undefined;
       if (!mv) return [];
@@ -168,8 +173,10 @@
     border: 1px solid var(--rand);
     border-radius: 7px;
     background: var(--feld);
-    max-height: 280px;
+    /* feste Höhe: Tabelle, Hinweis und Laden ändern die Seitenhöhe nicht */
+    height: 236px;
     overflow-y: auto;
+    overscroll-behavior: contain;
     transition: opacity 0.15s;
   }
   .statistik.laedt {

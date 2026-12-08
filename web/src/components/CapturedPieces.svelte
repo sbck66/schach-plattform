@@ -40,7 +40,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    min-height: 1.5rem;
+    min-height: 1.85rem;
   }
   .spalte.rechts {
     justify-content: flex-end;
