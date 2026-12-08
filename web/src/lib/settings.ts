@@ -18,10 +18,12 @@ export interface Settings {
   hideNotation: boolean;
   /** Analyse: Eröffnungsbuch unter dem Eröffnungsnamen eingeblendet */
   bookOpen: boolean;
+  /** Spielen: Eröffnungsbuch eingeblendet */
+  bookOpenPlay: boolean;
 }
 
 const KEY = 'schach.einstellungen.v1';
-const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true, explorerSource: 'meister', pieces: 'cburnett', theme: 'auto', hideNotation: false, bookOpen: false };
+const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true, explorerSource: 'meister', pieces: 'cburnett', theme: 'auto', hideNotation: false, bookOpen: false, bookOpenPlay: false };
 
 export function loadSettings(): Settings {
   try {

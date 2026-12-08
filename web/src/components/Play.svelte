@@ -10,6 +10,7 @@
   import CapturedPieces from './CapturedPieces.svelte';
   import NewGameDialog from './NewGameDialog.svelte';
   import PromotionDialog from './PromotionDialog.svelte';
+  import Eroeffnungsbuch from './Eroeffnungsbuch.svelte';
   import { Game, germanSan, outcomeText, type Ply } from '../lib/game';
   import { Engine } from '../lib/engine';
   import { chooseMove } from '../lib/ai';
@@ -51,6 +52,8 @@
   let showNewGame = $state(location.hash.startsWith('#/analyse') ? false : true);
   let promotion = $state<{ from: Key; to: Key } | undefined>();
   let hintShapes = $state<DrawShape[]>([]);
+  /** Zug im Eröffnungsbuch unter der Maus */
+  let bookHover = $state<string | undefined>();
   let hintText = $state('');
   let hintBusy = $state(false);
   let engineError = $state('');
@@ -203,6 +206,7 @@
   }
 
   function playUci(uci: string): Ply | undefined {
+    bookHover = undefined;
     const mover = game.turn;
     const ply = game.play(uci);
     if (!ply) {
@@ -507,7 +511,7 @@
       lastMove={view.lastMove}
       check={view.check}
       showDests={settings.showDests}
-      shapes={hintShapes}
+      shapes={bookHover && settings.bookOpenPlay ? [{ orig: bookHover.slice(0, 2) as Key, dest: bookHover.slice(2, 4) as Key, brush: 'blue' }] : hintShapes}
       onMove={onBoardMove}
     />
   </section>
@@ -524,9 +528,21 @@
         Computer · Stufe {level.id} <small>({level.name}, {level.elo})</small>
         {#if started}<small> · {timeControlLabel(tc)}</small>{/if}
       </div>
-      {#if opening}
-        <p class="eroeffnung" title={opening.nameEn}><span class="eco">{opening.eco}</span> {opening.name}</p>
-      {/if}
+      <button
+        class="eroeffnung buchknopf"
+        class:offen={settings.bookOpenPlay}
+        aria-expanded={settings.bookOpenPlay}
+        title={settings.bookOpenPlay ? 'Eröffnungsbuch ausblenden' : 'Eröffnungsbuch einblenden'}
+        onclick={() => {
+          settings.bookOpenPlay = !settings.bookOpenPlay;
+          persistSettings();
+        }}
+      >
+        <span aria-hidden="true">📖</span>
+        {#if opening}<span class="eco">{opening.eco}</span> <span class="name" title={opening.nameEn}>{opening.name}</span
+          >{:else}<span class="name leise">Eröffnungsbuch</span>{/if}
+        <span class="pfeil" aria-hidden="true">{settings.bookOpenPlay ? '▴' : '▾'}</span>
+      </button>
       <p class="status" class:ende={!!view.outcome} role="status" aria-live="polite">{status}</p>
       {#if hintText}<p class="tipp">Tipp: <strong>{hintText}</strong></p>{/if}
       {#if saveState}
@@ -535,6 +551,17 @@
         </p>
       {/if}
     </div>
+
+    {#if settings.bookOpenPlay}
+      <Eroeffnungsbuch
+        fen={view.fen}
+        {active}
+        onPlay={(uci) => {
+          if (myTurn) playUci(uci);
+        }}
+        onHover={(u) => (bookHover = u)}
+      />
+    {/if}
 
     <CapturedPieces fen={view.fen} />
 

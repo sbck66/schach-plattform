@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.6.1
+
+- Das **Eröffnungsbuch** gibt es jetzt auch auf der Seite **Spielen**: Klick auf den Eröffnungsnamen (📖) unter
+  „Computer · Stufe …“ blendet es ein und aus. Ein Klick auf einen Zug im Buch spielt ihn, wenn du am Zug bist;
+  beim Überfahren zeigt ein Pfeil den Zug. Ein- und Ausblenden merkt sich die Seite getrennt von der Analyse.
 ## 2.6.0
 
 - Analyse: Ein Klick auf den angezeigten **Eröffnungsnamen** (📖) blendet das **Eröffnungsbuch** ein, wie bei

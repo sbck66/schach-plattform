@@ -403,3 +403,35 @@ header .logo {
     white-space: nowrap;
   }
 }
+
+/* Eröffnungsname als Knopf zum Ein-/Ausblenden des Eröffnungsbuchs (Spielen) */
+.info button.buchknopf {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  margin: 0.4rem 0 0;
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+  font-size: 0.92rem;
+  font-weight: 400;
+  border: 1px solid var(--rand);
+  border-radius: 7px;
+  background: var(--feld);
+}
+.info button.buchknopf.offen {
+  background: var(--akzent-hell);
+  border-color: var(--akzent);
+}
+.info button.buchknopf .name {
+  flex: 1;
+  font-weight: 600;
+  color: var(--text);
+}
+.info button.buchknopf .name.leise {
+  font-weight: 400;
+  color: var(--leise);
+}
+.info button.buchknopf .pfeil {
+  color: var(--leise);
+}
