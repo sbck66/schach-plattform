@@ -16,10 +16,12 @@ export interface Settings {
   theme: 'auto' | 'hell' | 'dunkel';
   /** Analyse: Notation, Kommentare und Engine ausblenden (zum Lösen von Aufgaben) */
   hideNotation: boolean;
+  /** Analyse: Eröffnungsbuch unter dem Eröffnungsnamen eingeblendet */
+  bookOpen: boolean;
 }
 
 const KEY = 'schach.einstellungen.v1';
-const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true, explorerSource: 'meister', pieces: 'cburnett', theme: 'auto', hideNotation: false };
+const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true, explorerSource: 'meister', pieces: 'cburnett', theme: 'auto', hideNotation: false, bookOpen: false };
 
 export function loadSettings(): Settings {
   try {

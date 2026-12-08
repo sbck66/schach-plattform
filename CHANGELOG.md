@@ -1,5 +1,14 @@
 # Änderungen
 
+## 2.6.0
+
+- Analyse: Ein Klick auf den angezeigten **Eröffnungsnamen** (📖) blendet das **Eröffnungsbuch** ein, wie bei
+  lichess. Die Tabelle zeigt jeden Zug mit Anteil, Anzahl Partien und Balken für Weiß / Remis / Schwarz
+  sowie die Summe. Umschalten zwischen Meister- und Online-Partien.
+- Klick auf einen Zug im Buch spielt ihn auf dem Analysebrett, beim Überfahren mit der Maus zeigt ein Pfeil
+  den Zug. Ein zweiter Klick auf den Namen blendet das Buch wieder aus; die Einstellung bleibt erhalten.
+- Ohne benannte Eröffnung (z. B. in der Grundstellung) heißt der Knopf einfach „Eröffnungsbuch“. Im Modus
+  „Notation ausblenden“ bleibt das Buch verborgen.
 ## 2.5.0
 
 - Analyse: Knopf **„Gegen Computer weiterspielen“**. Startet ab der Stellung, die gerade auf dem Analysebrett

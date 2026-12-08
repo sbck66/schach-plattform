@@ -13,6 +13,7 @@
   import PromotionDialog from './PromotionDialog.svelte';
   import { scrollWithin } from '../lib/scroll';
   import StellungsEditor from './StellungsEditor.svelte';
+  import Eroeffnungsbuch from './Eroeffnungsbuch.svelte';
   import { AnalysisTree, NAG_SYMBOLS, gameTitle, normalizeGermanPgn, notationTokens, parsePgnGames, readPgnFile, positionFromFen, validateFen, type RawPgnGame, type TreeNode } from '../lib/tree';
   import { germanSan } from '../lib/game';
   import { Engine } from '../lib/engine';
@@ -138,10 +139,24 @@
     return out;
   });
 
+  /** Zug im Eröffnungsbuch unter der Maus */
+  let bookHover = $state<string | undefined>();
+  $effect(() => {
+    current;
+    bookHover = undefined;
+  });
+  const bookShown = $derived(settings.bookOpen && !settings.hideNotation);
+  function toggleBook() {
+    settings.bookOpen = !settings.bookOpen;
+    persistSettings();
+  }
+
   const shapes = $derived.by((): DrawShape[] => {
-    const e = evaluation;
     // Ausgeblendete Ansicht: keine Pfeile (chessground würde mit Brettgröße 0 rechnen)
-    if (!active || !settings.engineOn || hidden || !e || e.fen !== current.fen || !e.pv[0]) return [];
+    if (!active || hidden) return [];
+    if (bookShown && bookHover) return [{ orig: bookHover.slice(0, 2) as Key, dest: bookHover.slice(2, 4) as Key, brush: 'blue' }];
+    const e = evaluation;
+    if (!settings.engineOn || !e || e.fen !== current.fen || !e.pv[0]) return [];
     return [{ orig: e.pv[0].slice(0, 2) as Key, dest: e.pv[0].slice(2, 4) as Key, brush: 'paleBlue' }];
   });
 
@@ -660,7 +675,23 @@
       </div>
     {/if}
 
-    {#if opening}
+    {#if !hidden}
+      <button
+        class="eroeffnung"
+        class:offen={bookShown}
+        aria-expanded={bookShown}
+        title={bookShown ? 'Eröffnungsbuch ausblenden' : 'Eröffnungsbuch einblenden'}
+        onclick={toggleBook}
+      >
+        <span class="buch-symbol" aria-hidden="true">📖</span>
+        {#if opening}<span class="eco">{opening.eco}</span> <span class="name" title={opening.nameEn}>{opening.name}</span
+          >{:else}<span class="name leise">Eröffnungsbuch</span>{/if}
+        <span class="pfeil" aria-hidden="true">{bookShown ? '▴' : '▾'}</span>
+      </button>
+      {#if bookShown}
+        <Eroeffnungsbuch fen={current.fen} {active} onPlay={play} onHover={(u) => (bookHover = u)} />
+      {/if}
+    {:else if opening}
       <div class="eroeffnung" title={opening.nameEn}><span class="eco">{opening.eco}</span> {opening.name}</div>
     {/if}
 
@@ -926,6 +957,34 @@
   .eroeffnung {
     font-size: 0.92rem;
     line-height: 1.3;
+  }
+  button.eroeffnung {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    text-align: left;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--rand);
+    border-radius: 7px;
+    background: var(--feld);
+    font-weight: 400;
+  }
+  button.eroeffnung.offen {
+    background: var(--akzent-hell);
+    border-color: var(--akzent);
+  }
+  button.eroeffnung .name {
+    flex: 1;
+    font-weight: 600;
+    color: var(--text);
+  }
+  button.eroeffnung .name.leise {
+    font-weight: 400;
+    color: var(--leise);
+  }
+  button.eroeffnung .pfeil {
+    color: var(--leise);
   }
   .eco {
     font: 600 0.8rem ui-monospace, monospace;
