@@ -434,6 +434,20 @@ def main() -> None:
         page.wait_for_timeout(150)
         check(page.locator(".panel:visible .buch").count() == 0, "Buch auf der Spielseite wieder ausgeblendet")
 
+        print("Brettgröße mit dem Ziehgriff")
+        bw = lambda: page.evaluate("Math.round(document.querySelector('.ansicht:not([hidden]) cg-board').getBoundingClientRect().width)")
+        vorher = bw()
+        g = page.locator(".groesse:visible").bounding_box()
+        gx, gy = g["x"] + g["width"] / 2, g["y"] + g["height"] / 2
+        page.mouse.move(gx, gy); page.mouse.down(); page.mouse.move(gx - 120, gy - 120, steps=6); page.mouse.up()
+        page.wait_for_timeout(200)
+        kleiner = bw()
+        check(kleiner < vorher - 80, f"Ziehen verkleinert das Brett ({vorher} → {kleiner} px)")
+        page.reload(); page.wait_for_selector(".ansicht:not([hidden]) cg-board"); page.wait_for_timeout(400)
+        check(abs(bw() - kleiner) <= 2, "Brettgröße bleibt nach dem Neuladen erhalten")
+        page.locator(".groesse:visible").dblclick(); page.wait_for_timeout(200)
+        check(abs(bw() - vorher) <= 2, "Doppelklick stellt die automatische Größe wieder her")
+
         print("Aus der Analyse gegen den Computer weiterspielen")
         page.goto(a.base + "/#/analyse")
         page.wait_for_selector("main.analyse:visible")

@@ -151,7 +151,8 @@ header nav .bald {
 main {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, min(82vh, 760px)) minmax(300px, 430px);
+  /* Brettbreite: automatisch oder mit dem Ziehgriff eingestellt, nie breiter als neben der Seitenleiste Platz ist */
+  grid-template-columns: minmax(0, min(var(--brett-groesse, min(82vh, 760px)), calc(100vw - 390px))) minmax(300px, 430px);
   gap: 1.25rem;
   justify-content: center;
   align-items: start;
@@ -375,7 +376,7 @@ cg-board square.check {
     padding: 0.5rem;
   }
   .brett {
-    max-width: min(100%, 92vh);
+    max-width: min(100%, var(--brett-groesse, 92vh));
     justify-self: center;
     width: 100%;
   }

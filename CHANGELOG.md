@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.7.0
+
+- **Brettgröße einstellbar** wie bei lichess: In der rechten unteren Ecke des Brettrahmens sitzt ein Ziehgriff.
+  Ziehen nach links/oben macht das Brett kleiner, nach rechts/unten größer. Das gilt für alle Bretter
+  (Spielen, Analyse, Mensch gegen Mensch, Eröffnungen) und bleibt gespeichert.
+- Doppelklick auf den Griff stellt wieder die automatische Größe ein. Mit der Tastatur: Griff anwählen,
+  Pfeiltasten (mit Umschalt in größeren Schritten), Pos1 = automatisch.
 ## 2.6.2
 
 - **Spielen ruckelt nicht mehr**: Beim Ziehen sprang die Seite, weil sich die Höhe einzelner Bereiche änderte

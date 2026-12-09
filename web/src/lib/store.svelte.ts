@@ -1,10 +1,11 @@
 import type { Art } from './partien';
 /** Gemeinsamer Zustand für alle Ansichten. */
-import { loadSettings, saveSettings, type Settings } from './settings';
+import { applyBoardSize, loadSettings, saveSettings, type Settings } from './settings';
 import { setSound } from './sound';
 
 export const settings: Settings = $state(loadSettings());
 setSound(settings.sound);
+applyBoardSize(settings.boardSize);
 
 export function persistSettings(): void {
   setSound(settings.sound);
