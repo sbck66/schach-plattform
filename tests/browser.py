@@ -772,6 +772,13 @@ def main() -> None:
             const b = n.getBoundingClientRect(), r = z.getBoundingClientRect();
             return n.scrollTop > 0 && r.top >= b.top && r.bottom <= b.bottom })()""")
         check(nb, "Handy: Notation scrollt in ihrem Kasten mit")
+        lage = m.evaluate("""(() => { const b = document.querySelector('main.analyse .board-wrap').getBoundingClientRect();
+            const n = document.querySelector('main.analyse .navi-brett').getBoundingClientRect();
+            return [n.top - b.bottom, n.bottom <= innerHeight, getComputedStyle(document.querySelector('main.analyse .navi-panel')).display] })()""")
+        check(0 <= lage[0] < 20 and lage[1] and lage[2] == "none", f"Handy: Zugsteuerung direkt unter dem Brett im Bild {lage}")
+        m.locator("main.analyse .navi:visible").get_by_role("button", name="Einen Halbzug zurück").click()
+        m.wait_for_timeout(200)
+        check(m.locator(".analyse .zug.aktuell").inner_text().endswith("c3"), "Handy: Zurück-Knopf unter dem Brett funktioniert")
         page.screenshot(path=out / "06-desktop.png")
         browser.close()
 

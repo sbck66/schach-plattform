@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.8.0
+
+- Analyse auf **Handy und Tablet**: Die Zugsteuerung (Anfang, zurück, vor, Ende, Brett drehen) sitzt jetzt als
+  eigene Leiste **direkt unter dem Brett** und ist immer zusammen mit dem Brett im Bild. Die Knöpfe sind dort
+  etwas größer zum Tippen. Auf dem Tablet quer wird das Brett so bemessen, dass die Leiste noch darunter passt.
+- Am Computer mit Maus bleibt die Steuerung wie bisher in der Seitenleiste.
 ## 2.7.0
 
 - **Brettgröße einstellbar** wie bei lichess: In der rechten unteren Ecke des Brettrahmens sitzt ein Ziehgriff.

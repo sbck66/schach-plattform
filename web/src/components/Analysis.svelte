@@ -635,8 +635,20 @@
 
 <svelte:window onkeydown={onKey} />
 
+{#snippet navi(wo: string)}
+  <div class="navi {wo}" role="group" aria-label="Zugsteuerung">
+    <button onclick={first} disabled={current === tree.root} title="Zum Anfang (Pfeil hoch)" aria-label="Zum Anfang">⏮</button>
+    <button onclick={prev} disabled={!current.parent} title="Zurück (Pfeil links)" aria-label="Einen Halbzug zurück">◀</button>
+    <button onclick={next} disabled={!current.children.length} title="Vor (Pfeil rechts)" aria-label="Einen Halbzug vor">▶</button>
+    <button onclick={last} disabled={!current.children.length} title="Zum Ende (Pfeil runter)" aria-label="Zum Ende">⏭</button>
+    <button onclick={flip} title="Brett drehen (Taste F)" aria-label="Brett drehen">⇅</button>
+  </div>
+{/snippet}
+
+
 <main class="analyse">
-  <section class="brett mit-leiste" aria-label="Analysebrett">
+  <section class="brett" aria-label="Analysebrett">
+    <div class="mit-leiste">
     {#if settings.engineOn && !hidden}
       <EvalBar evaluation={evaluation?.fen === current.fen ? evaluation : undefined} {orientation} />
     {/if}
@@ -654,6 +666,9 @@
         onMove={onBoardMove}
       />
     </div>
+    </div>
+    <!-- Handy/Tablet: Zugsteuerung direkt unter dem Brett -->
+    {@render navi('navi-brett')}
   </section>
 
   <aside class="panel">
@@ -790,13 +805,7 @@
     </div>
     {/if}
 
-    <div class="navi" role="group" aria-label="Navigation">
-      <button onclick={first} disabled={current === tree.root} title="Zum Anfang (Pfeil hoch)" aria-label="Zum Anfang">⏮</button>
-      <button onclick={prev} disabled={!current.parent} title="Zurück (Pfeil links)" aria-label="Einen Halbzug zurück">◀</button>
-      <button onclick={next} disabled={!current.children.length} title="Vor (Pfeil rechts)" aria-label="Einen Halbzug vor">▶</button>
-      <button onclick={last} disabled={!current.children.length} title="Zum Ende (Pfeil runter)" aria-label="Zum Ende">⏭</button>
-      <button onclick={flip} title="Brett drehen (Taste F)" aria-label="Brett drehen">⇅</button>
-    </div>
+    {@render navi('navi-panel')}
 
     {#if !hidden}
     <div class="bemerkung" aria-label="Bemerkung">
@@ -1106,6 +1115,31 @@
   .navi button {
     font-size: 1.1rem;
     padding: 0.45rem 0;
+  }
+  /* Steuerleiste unter dem Brett auf Handy und Tablet (Touch) sowie auf schmalen Bildschirmen;
+     dort entfällt die in der Seitenleiste */
+  .navi-brett {
+    display: none;
+  }
+  @media (max-width: 900px), (pointer: coarse) {
+    .navi-brett {
+      display: grid;
+      margin-top: 0.5rem;
+    }
+    .navi-brett button {
+      font-size: 1.35rem;
+      padding: 0.55rem 0;
+      background: var(--karte);
+    }
+    .navi-panel {
+      display: none;
+    }
+    /* Brett so begrenzen, dass die Steuerleiste darunter noch ins Bild passt (Tablet quer) */
+    .brett {
+      max-width: min(100%, var(--brett-groesse, calc(100svh - 9.5rem)));
+      width: 100%;
+      justify-self: center;
+    }
   }
   .verbergen {
     font-size: 0.92rem;
