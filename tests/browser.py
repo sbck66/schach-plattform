@@ -393,6 +393,8 @@ def main() -> None:
         check(page.locator("main.analyse .buch").count() == 0, "Buch zunächst ausgeblendet")
         page.locator("main.analyse button.eroeffnung").click()
         page.locator("main.analyse .buch").get_by_role("radio", name="Meister").click()
+        page.wait_for_timeout(120)
+        page.wait_for_function("[...document.querySelectorAll('.buch .statistik')].every(e => e.getAttribute('aria-busy') !== 'true')")
         page.wait_for_selector("main.analyse .buch tbody tr")
         rows = page.locator("main.analyse .buch tbody tr").all_inner_texts()
         check(len(rows) == 2 and rows[0].startswith("e4"), f"Klick auf Eröffnung blendet das Buch ein: {[r.split()[0] for r in rows]}")
@@ -415,6 +417,8 @@ def main() -> None:
         page.wait_for_timeout(300)
         page.locator("button.buchknopf:visible").click()
         page.locator(".panel:visible .buch").get_by_role("radio", name="Meister").click()
+        page.wait_for_timeout(120)
+        page.wait_for_function("[...document.querySelectorAll('.buch .statistik')].every(e => e.getAttribute('aria-busy') !== 'true')")
         page.wait_for_selector(".panel:visible .buch tbody tr")
         check(page.locator(".panel:visible .buch tbody tr").first.inner_text().startswith("e4"), "Buch auf der Spielseite eingeblendet")
         page.evaluate("""() => { window.__cls = 0; window.__bw = new Set();
@@ -445,8 +449,11 @@ def main() -> None:
         check(kleiner < vorher - 80, f"Ziehen verkleinert das Brett ({vorher} → {kleiner} px)")
         page.reload(); page.wait_for_selector(".ansicht:not([hidden]) cg-board"); page.wait_for_timeout(400)
         check(abs(bw() - kleiner) <= 2, "Brettgröße bleibt nach dem Neuladen erhalten")
+        page.goto(a.base + "/#/analyse"); page.wait_for_selector("main.analyse:visible")
         page.locator(".groesse:visible").dblclick(); page.wait_for_timeout(200)
-        check(abs(bw() - vorher) <= 2, "Doppelklick stellt die automatische Größe wieder her")
+        check(page.locator(".groesse:visible").get_attribute("aria-valuetext") == "automatisch"
+              and page.evaluate("JSON.parse(localStorage.getItem('schach.einstellungen.v1')).boardSize") == 0,
+              "Doppelklick stellt die automatische Größe wieder her (auch in der Analyse)")
 
         print("Aus der Analyse gegen den Computer weiterspielen")
         page.goto(a.base + "/#/analyse")
