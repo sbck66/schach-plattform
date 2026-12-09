@@ -6,6 +6,7 @@ aus welchem Commit jedes Paket gebaut wurde. Für das nächste Update-Paket:
 
 | Version | Commit | Paket | SHA-256 |
 | --- | --- | --- | --- |
+| 2.8.0 | 5035e3a | schach-update-2.8.0.zip (ab 0.4.0) | 974230151819388266b198db0ded3cf5085db1fa08799128a09827d65615e0f3 |
 | 2.7.0 | 3012741 | schach-update-2.7.0.zip (ab 0.4.0) | d8d98537b73393a496dc7901233ca4b103cbf264eadfd3b02980ac125e48b5c2 |
 | 2.6.2 | a000630 | schach-update-2.6.2.zip (ab 0.4.0) | 116f4c04db4921962db79ea6ff26b8bd42c8c7f7238991a2000f306390b4c191 |
 | 2.6.1 | 8112f76 | schach-update-2.6.1.zip (ab 0.4.0) | 52d21cfe8f35de4b999d933fd0e392298cd6db33eca2dd019aa6867e6f0679d2 |
