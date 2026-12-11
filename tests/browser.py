@@ -443,7 +443,8 @@ def main() -> None:
         check(page.locator(".panel:visible .buch").count() == 0, "Buch auf der Spielseite wieder ausgeblendet")
 
         print("Brettgröße mit dem Ziehgriff")
-        bw = lambda: page.evaluate("Math.round(document.querySelector('.ansicht:not([hidden]) cg-board').getBoundingClientRect().width)")
+        # Breite der Brettspalte (Brett + ggf. Bewertungsbalken)
+        bw = lambda: page.evaluate("Math.round(document.querySelector('.ansicht:not([hidden]) section.brett').getBoundingClientRect().width)")
         vorher = bw()
         g = page.locator(".groesse:visible").bounding_box()
         gx, gy = g["x"] + g["width"] / 2, g["y"] + g["height"] / 2
@@ -754,7 +755,7 @@ def main() -> None:
         m.screenshot(path=out / "04-handy-dialog.png")
         m.get_by_role("button", name="Partie starten").click()
         bw = m.locator("cg-board:visible").bounding_box()["width"]
-        check(bw > 330, f"Brett auf dem Handy {bw:.0f} px breit")
+        check(bw > 315, f"Brett auf dem Handy {bw:.0f} px breit (mit Bewertungsbalken daneben)")
         m.screenshot(path=out / "05-handy.png", full_page=True)
         m.goto(a.base + "/#/analyse")
         m.wait_for_selector("main.analyse:visible")

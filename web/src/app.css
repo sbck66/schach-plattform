@@ -474,3 +474,8 @@ html {
   flex: 1;
   min-width: 0;
 }
+@media (max-width: 600px) {
+  .brett-zeile {
+    gap: 5px;
+  }
+}

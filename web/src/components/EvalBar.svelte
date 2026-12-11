@@ -62,4 +62,14 @@
     top: auto;
     bottom: 4px;
   }
+  /* Handy: schmaler Balken, damit das Brett groß bleibt */
+  @media (max-width: 600px) {
+    .bar {
+      width: 16px;
+    }
+    .wert {
+      font-size: 8px;
+      letter-spacing: -0.06em;
+    }
+  }
 </style>
