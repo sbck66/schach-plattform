@@ -66,6 +66,7 @@
     <h3>Sonstiges</h3>
     <label class="zeile"><input type="checkbox" checked={settings.sound} onchange={() => set('sound', !settings.sound)} /> Töne</label>
     <label class="zeile"><input type="checkbox" checked={settings.showDests} onchange={() => set('showDests', !settings.showDests)} /> Mögliche Züge anzeigen</label>
+    <label class="zeile"><input type="checkbox" checked={settings.evalBarPlay} onchange={() => set('evalBarPlay', !settings.evalBarPlay)} /> Bewertungsbalken beim Spielen</label>
 
     <p class="leise">Die Einstellungen werden nur in diesem Browser gespeichert.</p>
     <div class="actions"><button class="haupt" onclick={onClose}>Fertig</button></div>

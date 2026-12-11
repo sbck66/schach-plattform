@@ -13,6 +13,8 @@
   import Eroeffnungsbuch from './Eroeffnungsbuch.svelte';
   import { Game, germanSan, outcomeText, type Ply } from '../lib/game';
   import { Engine } from '../lib/engine';
+  import { Analyzer, type Evaluation } from '../lib/analyzer';
+  import EvalBar from './EvalBar.svelte';
   import { chooseMove } from '../lib/ai';
   import { Clock, formatClock } from '../lib/clock';
   import { levelById, timeControlById, timeControlLabel } from '../lib/levels';
@@ -93,6 +95,10 @@
   let analyst: Engine | undefined;
   const getEngine = () => (engine ??= new Engine(ENGINE_URL, (m) => (engineError = m)));
   const getAnalyst = () => (analyst ??= new Engine(ENGINE_URL, (m) => (engineError = m)));
+  // Eigene Engine für den Bewertungsbalken (stört weder Computerzug noch Tipp)
+  let bewerter: Engine | undefined;
+  const bewertung = new Analyzer(() => (bewerter ??= new Engine(ENGINE_URL, (m) => (engineError = m))), 16);
+  let evaluation = $state<Evaluation | undefined>();
 
   // ---------- abgeleitete Werte ----------
   let openings = $state.raw<Openings | undefined>();
@@ -158,6 +164,23 @@
     return clock.enabled && clock.remaining(c, now) < 20000;
   };
 
+  // ---------- Bewertungsbalken ----------
+  // Bewertet die Stellung, solange der Computer nicht rechnet; der alte Wert bleibt bis zum neuen stehen.
+  const endeFuerBalken = $derived(
+    view.outcome ? (view.outcome.winner === 'white' ? 'white' : view.outcome.winner === 'black' ? 'black' : 'remis') : undefined,
+  ) as 'white' | 'black' | 'remis' | undefined;
+  $effect(() => {
+    const fen = view.fen;
+    if (!active || !started || !settings.evalBarPlay || thinking || view.outcome) {
+      bewertung.stop();
+      bewerter?.stop();
+      return;
+    }
+    void bewertung.analyze(fen, (e) => {
+      if (e.fen === game.fen) evaluation = e;
+    });
+  });
+
   // ---------- Partie-Ablauf ----------
   function startGame(s: Settings) {
     Object.assign(settings, s);
@@ -181,6 +204,7 @@
     saveState = '';
     resumable = undefined;
     gameDate = new Date();
+    evaluation = undefined;
     rev++;
     void getEngine().newGame();
     if (game.turn !== playerColor) void engineTurn();
@@ -416,6 +440,7 @@
     savedId = p.id;
     saveState = 'gespeichert';
     resumable = undefined;
+    evaluation = undefined;
     rev++;
     void getEngine().newGame();
     if (!g.isOver && g.turn !== playerColor) void engineTurn();
@@ -478,6 +503,8 @@
     }, 100);
   });
   onDestroy(() => {
+    bewertung.stop();
+    bewerter?.terminate();
     clearInterval(timer);
     clearTimeout(saveTimer);
     engine?.terminate();
@@ -501,7 +528,11 @@
 <svelte:window onkeydown={onKey} />
 
 <main>
-  <section class="brett" aria-label="Schachbrett">
+  <section class="brett brett-zeile" aria-label="Schachbrett">
+    {#if settings.evalBarPlay && started}
+      <EvalBar {evaluation} {orientation} ende={endeFuerBalken} />
+    {/if}
+    <div class="brett-innen">
     <Board
       fen={view.fen}
       {orientation}
@@ -514,6 +545,7 @@
       shapes={bookHover && settings.bookOpenPlay ? [{ orig: bookHover.slice(0, 2) as Key, dest: bookHover.slice(2, 4) as Key, brush: 'blue' }] : hintShapes}
       onMove={onBoardMove}
     />
+    </div>
   </section>
 
   <aside class="panel">

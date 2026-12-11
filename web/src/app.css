@@ -463,3 +463,14 @@ html {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Brett mit Bewertungsbalken daneben (Spielen) */
+.brett-zeile {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.brett-zeile > .brett-innen {
+  flex: 1;
+  min-width: 0;
+}

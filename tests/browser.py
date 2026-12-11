@@ -10,6 +10,7 @@ Tipp, Zurücknehmen, Brett drehen, Schachmatt-Erkennung, Uhr, Handy-Ansicht.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import time
 from pathlib import Path
@@ -433,6 +434,9 @@ def main() -> None:
         page.wait_for_timeout(400)
         cls, bw = page.evaluate("[window.__cls, [...window.__bw]]")
         check(cls < 0.005 and len(bw) <= 1, f"beim Ziehen springt nichts (Layout-Verschiebung {cls:.4f}, Brettbreiten {bw})")
+        page.wait_for_function("(document.querySelector('.ansicht:not([hidden]) .brett [role=meter]')?.getAttribute('aria-valuetext') || '…') !== '…'", timeout=20000)
+        bt = page.locator(".ansicht:not([hidden]) .brett [role=meter]").get_attribute("aria-valuetext")
+        check(bool(re.match(r"^([+−]?\d+,\d\d|#)", bt)), f"Bewertungsbalken beim Spielen zeigt {bt}")
         page.screenshot(path=out / "19-buch-spielen.png")
         page.locator("button.buchknopf:visible").click()
         page.wait_for_timeout(150)

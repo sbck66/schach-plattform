@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.9.0
+
+- **Bewertungsbalken auch beim Spielen**: Links neben dem Brett zeigt der Balken wie in der Analyse, wer besser
+  steht (z. B. „+0,35“ oder „#3“). Bewertet wird, während du überlegst; rechnet der Computer, bleibt der
+  letzte Wert stehen, damit sein Zug nicht gebremst wird. Nach Partieende zeigt der Balken das Ergebnis.
+- Abschalten lässt er sich im Zahnrad unter „Sonstiges“ → „Bewertungsbalken beim Spielen“.
 ## 2.8.0
 
 - Analyse auf **Handy und Tablet**: Die Zugsteuerung (Anfang, zurück, vor, Ende, Brett drehen) sitzt jetzt als

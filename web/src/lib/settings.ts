@@ -22,10 +22,12 @@ export interface Settings {
   bookOpenPlay: boolean;
   /** Brettbreite in Pixeln, mit dem Ziehgriff eingestellt (0 = automatisch) */
   boardSize: number;
+  /** Spielen: Bewertungsbalken neben dem Brett */
+  evalBarPlay: boolean;
 }
 
 const KEY = 'schach.einstellungen.v1';
-const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true, explorerSource: 'meister', pieces: 'cburnett', theme: 'auto', hideNotation: false, bookOpen: false, bookOpenPlay: false, boardSize: 0 };
+const DEFAULTS: Settings = { level: 3, color: 'white', time: 'none', sound: true, board: 'braun', showDests: true, engineOn: true, explorerSource: 'meister', pieces: 'cburnett', theme: 'auto', hideNotation: false, bookOpen: false, bookOpenPlay: false, boardSize: 0, evalBarPlay: true };
 
 export function loadSettings(): Settings {
   try {

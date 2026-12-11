@@ -4,15 +4,17 @@
   interface Props {
     evaluation?: Evaluation;
     orientation: 'white' | 'black';
+    /** Partie beendet: Balken zeigt das Ergebnis */
+    ende?: 'white' | 'black' | 'remis';
   }
-  let { evaluation, orientation }: Props = $props();
-  const share = $derived(whiteWinShare(evaluation));
-  const label = $derived(formatEval(evaluation));
+  let { evaluation, orientation, ende }: Props = $props();
+  const share = $derived(ende === 'white' ? 1 : ende === 'black' ? 0 : ende === 'remis' ? 0.5 : whiteWinShare(evaluation));
+  const label = $derived(ende === 'white' ? '1-0' : ende === 'black' ? '0-1' : ende === 'remis' ? '½' : formatEval(evaluation));
 </script>
 
 <div class="bar" class:schwarz-unten={orientation === 'black'} role="meter" aria-label="Bewertung" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(share * 100)} aria-valuetext={label} title="Bewertung {label}">
   <div class="weiss" style="height:{share * 100}%"></div>
-  <span class="wert" class:oben={share < 0.5}>{evaluation ? label.replace(/^\+/, '') : ''}</span>
+  <span class="wert" class:oben={share < 0.5}>{evaluation || ende ? label.replace(/^\+/, '') : ''}</span>
 </div>
 
 <style>

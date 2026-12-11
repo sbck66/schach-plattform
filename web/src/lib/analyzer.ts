@@ -22,7 +22,11 @@ export class Analyzer {
   private token = 0;
   private cache = new Map<string, Evaluation>();
 
-  constructor(private getEngine: () => Engine) {}
+  /** depth: Suchtiefe (Analyse 22, beim Spielen geringer, damit Handy und Computergegner nicht gebremst werden) */
+  constructor(
+    private getEngine: () => Engine,
+    private depth = MAX_DEPTH,
+  ) {}
 
   cached(fen: string): Evaluation | undefined {
     return this.cache.get(fen);
@@ -41,7 +45,7 @@ export class Analyzer {
     const blackToMove = fen.split(' ')[1] === 'b';
     const sign = blackToMove ? -1 : 1;
     let last: Evaluation | undefined;
-    await engine.search({ fen, depth: MAX_DEPTH }, (lines) => {
+    await engine.search({ fen, depth: this.depth }, (lines) => {
       const l = lines[0];
       if (my !== this.token || !l || l.depth < 1) return;
       last = {
